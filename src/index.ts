@@ -9,11 +9,24 @@ export type GraphNodeKind =
   | "service"
   | "note";
 
+export type GraphNodeLink = {
+  label: string;
+  href: string;
+};
+
+export type GraphNodePopover = {
+  title?: string;
+  author?: string;
+  details?: string;
+  links?: GraphNodeLink[];
+};
+
 export type GraphNode = {
   id: string;
   title: string;
   subtitle?: string;
   iconDataUrl?: string;
+  popover?: GraphNodePopover;
   kind?: GraphNodeKind;
   layer: string;
   section?: string;
@@ -370,12 +383,13 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
         : "";
 
       return [
-        `<g class="${prefix}-node ${prefix}-${escapeAttr(node.kind ?? "node")}">`,
+        `<g class="${prefix}-node ${prefix}-${escapeAttr(node.kind ?? "node")}" data-node-id="${escapeAttr(node.id)}" tabindex="0">`,
         `<rect x="${x}" y="${y}" width="${nodeWidth}" height="${nodeHeight}" rx="7" />`,
         icon,
         label,
         `<text x="${node.x}" y="${node.y - 2}" class="${prefix}-title">${escapeText(node.title)}</text>`,
         subtitle,
+        renderPopover(node, x + nodeWidth + 10, y - 6, layout.width, layout.height, prefix),
         "</g>",
       ].join("");
     })
@@ -392,6 +406,36 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
     `<g class="${prefix}-edges" marker-end="url(#${prefix}-arrowhead)">${edges}</g>`,
     `<g class="${prefix}-nodes">${nodes}</g>`,
     "</svg>",
+  ].join("");
+}
+
+function renderPopover(node: PositionedNode, x: number, y: number, width: number, height: number, prefix: string): string {
+  if (!node.popover) {
+    return "";
+  }
+
+  const popoverWidth = 210;
+  const popoverHeight = 132;
+  const left = Math.max(6, Math.min(Math.round(x), width - popoverWidth - 6));
+  const top = Math.max(6, Math.min(Math.round(y), height - popoverHeight - 6));
+  const title = node.popover.title ?? node.title;
+  const author = node.popover.author ? `<div class="${prefix}-popover-author">${escapeText(node.popover.author)}</div>` : "";
+  const details = node.popover.details ? `<p class="${prefix}-popover-details">${escapeText(node.popover.details)}</p>` : "";
+  const links = node.popover.links?.length
+    ? `<div class="${prefix}-popover-links">${node.popover.links
+        .map((link) => `<a class="${prefix}-popover-pill" href="${escapeAttr(link.href)}">${escapeText(link.label)}</a>`)
+        .join("")}</div>`
+    : "";
+
+  return [
+    `<foreignObject x="${left}" y="${top}" width="${popoverWidth}" height="${popoverHeight}" class="${prefix}-popover">`,
+    `<div xmlns="http://www.w3.org/1999/xhtml" class="${prefix}-popover-card">`,
+    `<strong>${escapeText(title)}</strong>`,
+    author,
+    details,
+    links,
+    "</div>",
+    "</foreignObject>",
   ].join("");
 }
 

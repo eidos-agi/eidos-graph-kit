@@ -94,6 +94,32 @@ test("renderSvg draws optional node corner icons", () => {
   assert.equal((svg.match(/<image /g) ?? []).length, 1);
 });
 
+test("renderSvg draws optional node popovers", () => {
+  const layout = layoutGraph({
+    nodes: [
+      {
+        id: "with-popover",
+        title: "With",
+        layer: "one",
+        popover: {
+          title: "Runtime",
+          author: "Platform",
+          details: "Owns data collection.",
+          links: [{ label: "Logs", href: "https://example.com/logs?x=1&y=2" }],
+        },
+      },
+    ],
+    edges: [],
+  });
+  const svg = renderSvg(layout);
+
+  assert.match(svg, /<foreignObject /);
+  assert.match(svg, /Runtime/);
+  assert.match(svg, /Platform/);
+  assert.match(svg, /Owns data collection\./);
+  assert.match(svg, /https:\/\/example.com\/logs\?x=1&amp;y=2/);
+});
+
 test("renderSvg draws labeled sections with corner icons", () => {
   const layout = layoutGraph({
     sections: [{ id: "railway", title: "Railway", iconDataUrl: "data:image/svg+xml;base64,PHN2Zy8+" }],

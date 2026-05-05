@@ -11,6 +11,8 @@ const icons = {
   publish: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3v12m0-12 4 4m-4-4-4 4m-4 10h16" stroke="#a76011" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'),
 };
 
+const popover = (author, details, links = []) => ({ author, details, links });
+
 const cases = [
   {
     id: "daemon",
@@ -24,18 +26,18 @@ const cases = [
         { id: "apps", title: "Apps", iconDataUrl: icons.greenmark },
       ],
       nodes: [
-        { id: "fleetio", title: "Fleetio", subtitle: "fleet source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources" },
-        { id: "sage", title: "Sage", subtitle: "finance source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources" },
-        { id: "hubspot", title: "HubSpot", subtitle: "sales source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources" },
-        { id: "dagster", title: "data-daemon-v5", subtitle: "Dagster runtime", iconDataUrl: icons.railway, kind: "runtime", layer: "runtime", section: "railway" },
-        { id: "ops", title: "ops-postgres", subtitle: "run metadata", iconDataUrl: icons.railway, kind: "warehouse", layer: "meta", section: "railway" },
-        { id: "bronze", title: "bronze", subtitle: "raw dlt loads", iconDataUrl: icons.supabase, kind: "warehouse", layer: "bronze", section: "supabase" },
-        { id: "dbt", title: "dbt", subtitle: "transforms", iconDataUrl: icons.transform, kind: "transform", layer: "transform", section: "railway" },
-        { id: "silver", title: "silver", subtitle: "clean models", iconDataUrl: icons.supabase, kind: "warehouse", layer: "silver", section: "supabase" },
-        { id: "publish", title: "publish", subtitle: "scorecard asset", iconDataUrl: icons.publish, kind: "publish", layer: "publish", section: "railway" },
-        { id: "gold", title: "gold", subtitle: "Supabase", iconDataUrl: icons.supabase, kind: "warehouse", layer: "serve", section: "supabase" },
-        { id: "cerebro", title: "Cerebro", subtitle: "business app", iconDataUrl: icons.greenmark, kind: "app", layer: "app", section: "apps" },
-        { id: "qa", title: "QA", subtitle: "operator proof", iconDataUrl: icons.greenmark, kind: "app", layer: "app", section: "apps" },
+        { id: "fleetio", title: "Fleetio", subtitle: "fleet source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources", popover: popover("Data daemon", "Fleet maintenance and asset source feeding bronze loads.", [{ label: "Source", href: "#" }, { label: "Runbook", href: "#" }]) },
+        { id: "sage", title: "Sage", subtitle: "finance source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources", popover: popover("Finance", "Accounting source for revenue, costs, and financial reports.", [{ label: "Owner", href: "#" }]) },
+        { id: "hubspot", title: "HubSpot", subtitle: "sales source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources", popover: popover("Sales", "CRM source for deals, customers, and pipeline movement.", [{ label: "CRM", href: "#" }]) },
+        { id: "dagster", title: "data-daemon-v5", subtitle: "Dagster runtime", iconDataUrl: icons.railway, kind: "runtime", layer: "runtime", section: "railway", popover: popover("Platform", "Orchestrates source pulls, dbt transforms, and publish assets.", [{ label: "Logs", href: "#" }, { label: "Deploy", href: "#" }]) },
+        { id: "ops", title: "ops-postgres", subtitle: "run metadata", iconDataUrl: icons.railway, kind: "warehouse", layer: "meta", section: "railway", popover: popover("Platform", "Stores daemon run state, proofs, failures, and operator evidence.", [{ label: "Table", href: "#" }]) },
+        { id: "bronze", title: "bronze", subtitle: "raw dlt loads", iconDataUrl: icons.supabase, kind: "warehouse", layer: "bronze", section: "supabase", popover: popover("Warehouse", "Raw landing schema. This should stay close to source shape.", [{ label: "Schema", href: "#" }]) },
+        { id: "dbt", title: "dbt", subtitle: "transforms", iconDataUrl: icons.transform, kind: "transform", layer: "transform", section: "railway", popover: popover("Analytics engineering", "Turns bronze records into cleaned silver models and publishable gold assets.", [{ label: "Models", href: "#" }]) },
+        { id: "silver", title: "silver", subtitle: "clean models", iconDataUrl: icons.supabase, kind: "warehouse", layer: "silver", section: "supabase", popover: popover("Warehouse", "Cleaned business entities with source quirks normalized.", [{ label: "Docs", href: "#" }]) },
+        { id: "publish", title: "publish", subtitle: "scorecard asset", iconDataUrl: icons.publish, kind: "publish", layer: "publish", section: "railway", popover: popover("Analytics engineering", "Publishes the dashboard-facing contract after validation.", [{ label: "Asset", href: "#" }, { label: "Proof", href: "#" }]) },
+        { id: "gold", title: "gold", subtitle: "Supabase", iconDataUrl: icons.supabase, kind: "warehouse", layer: "serve", section: "supabase", popover: popover("Warehouse", "Business-facing schema exposed through PostgREST and RLS.", [{ label: "RLS", href: "#" }]) },
+        { id: "cerebro", title: "Cerebro", subtitle: "business app", iconDataUrl: icons.greenmark, kind: "app", layer: "app", section: "apps", popover: popover("Product", "Stakeholder-facing SaaS dashboard for daily business operations.", [{ label: "Open", href: "#" }]) },
+        { id: "qa", title: "QA", subtitle: "operator proof", iconDataUrl: icons.greenmark, kind: "app", layer: "app", section: "apps", popover: popover("Platform", "Internal operator app for checks, wiki, deploys, and infrastructure proof.", [{ label: "Open", href: "#" }]) },
       ],
       edges: [
         { from: "fleetio", to: "dagster" },
@@ -213,6 +215,14 @@ const html = `<!doctype html>
     [class*="-title"] { dominant-baseline: middle; fill: var(--ink); font-size: 13px; font-weight: 800; text-anchor: middle; }
     [class*="-subtitle"] { fill: var(--muted); font-size: 11px; text-anchor: middle; }
     [class*="-kind"] { fill: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-anchor: middle; text-transform: uppercase; }
+    [class*="-popover"] { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+    [class*="-node"]:hover [class*="-popover"], [class*="-node"].is-active [class*="-popover"], [class*="-node"]:focus [class*="-popover"] { opacity: 1; pointer-events: auto; }
+    [class*="-popover-card"] { background: #fff; border: 1px solid #cfd8cf; box-shadow: 0 12px 28px rgba(23, 32, 27, 0.14); color: var(--ink); font: 12px/1.35 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-height: 96px; padding: 10px; }
+    [class*="-popover-card"] strong { display: block; font-size: 13px; margin-bottom: 2px; }
+    [class*="-popover-author"] { color: var(--green); font-size: 11px; font-weight: 800; margin-bottom: 6px; text-transform: uppercase; }
+    [class*="-popover-details"] { color: var(--muted); margin: 0 0 8px; }
+    [class*="-popover-links"] { display: flex; flex-wrap: wrap; gap: 5px; }
+    [class*="-popover-pill"] { border: 1px solid #d9dfd7; color: var(--ink); padding: 3px 6px; text-decoration: none; }
     .diagnostics { display: grid; gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; }
     .diagnostics li { background: #fff; border: 1px solid var(--line); color: var(--muted); padding: 8px 10px; }
     .diagnostics li[data-level="error"] { border-color: #efb4a8; color: #7f1d1d; }
@@ -234,6 +244,18 @@ const html = `<!doctype html>
       button.addEventListener("click", () => {
         buttons.forEach((item) => item.classList.toggle("active", item === button));
         panels.forEach((panel) => panel.classList.toggle("active", panel.id === button.dataset.target));
+      });
+    }
+    for (const node of document.querySelectorAll('[class*="-nodes"] > [class*="-node"]')) {
+      node.addEventListener("mouseenter", () => node.classList.add("is-active"));
+      node.addEventListener("mouseleave", () => node.classList.remove("is-active"));
+      node.addEventListener("focus", () => node.classList.add("is-active"));
+      node.addEventListener("blur", () => node.classList.remove("is-active"));
+      node.addEventListener("click", () => {
+        document.querySelectorAll('[class*="-nodes"] > [class*="-node"]').forEach((item) => {
+          if (item !== node) item.classList.remove("is-active");
+        });
+        node.classList.toggle("is-active");
       });
     }
   </script>

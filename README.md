@@ -93,7 +93,7 @@ const svg = renderSvg(layout);
 
 The layout also understands the rendered card footprint. It expands cramped canvases rather than placing node cards on top of each other, reports geometry diagnostics for node overlap and suspicious edge overlap, and routes connectors around blocking node boxes when the default curve would pass behind a card.
 
-Nodes can carry optional `iconDataUrl` values for item-level corner icons. Nodes can also belong to labeled `sections`, such as Railway, Supabase, or app surfaces. The renderer draws section boxes behind their child nodes and can place a base64 icon in the section corner.
+Nodes can carry optional `iconDataUrl` values for item-level corner icons and optional `popover` metadata for hover inspection. Popovers support a title, author or owner, details, and links that callers can style as pills. Nodes can also belong to labeled `sections`, such as Railway, Supabase, or app surfaces. The renderer draws section boxes behind their child nodes and can place a base64 icon in the section corner.
 
 This is deliberately simple. The next useful algorithms are:
 
