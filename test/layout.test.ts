@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { edgePath, layeredLayout, renderSvg, type GraphInput } from "../src/index.js";
+
+const graph: GraphInput = {
+  nodes: [
+    { id: "a", title: "A", layer: "one" },
+    { id: "b", title: "B", layer: "two" },
+    { id: "c", title: "C", layer: "two" },
+    { id: "d", title: "D", layer: "three" },
+  ],
+  edges: [
+    { from: "a", to: "b" },
+    { from: "a", to: "c" },
+    { from: "c", to: "d" },
+    { from: "missing", to: "d" },
+  ],
+};
+
+test("layeredLayout positions nodes and keeps valid edges", () => {
+  const layout = layeredLayout(graph, { width: 1000, height: 300 });
+
+  assert.equal(layout.nodes.length, 4);
+  assert.equal(layout.edges.length, 3);
+  assert.equal(layout.droppedEdges.length, 1);
+  assert.deepEqual(layout.layers, ["one", "two", "three"]);
+  assert.equal(layout.nodes.find((node) => node.id === "a")?.x, 70);
+  assert.equal(layout.nodes.find((node) => node.id === "d")?.x, 930);
+});
+
+test("edgePath returns a cubic SVG path", () => {
+  const layout = layeredLayout(graph);
+  const path = edgePath(layout.edges[0]!);
+
+  assert.match(path, /^M \d+ \d+ C /);
+});
+
+test("renderSvg returns static SVG", () => {
+  const layout = layeredLayout(graph);
+  const svg = renderSvg(layout);
+
+  assert.match(svg, /^<svg /);
+  assert.match(svg, /<path /);
+  assert.match(svg, /<rect /);
+  assert.match(svg, /A/);
+});
