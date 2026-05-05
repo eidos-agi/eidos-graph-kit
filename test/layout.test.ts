@@ -45,3 +45,22 @@ test("renderSvg returns static SVG", () => {
   assert.match(svg, /<rect /);
   assert.match(svg, /A/);
 });
+
+test("layout is deterministic for the same input", () => {
+  const left = layeredLayout(graph);
+  const right = layeredLayout(graph);
+
+  assert.deepEqual(left, right);
+});
+
+test("svg renderer escapes text", () => {
+  const layout = layeredLayout({
+    nodes: [{ id: "x", title: "<script>", subtitle: "A & B", layer: "one" }],
+    edges: [],
+  });
+  const svg = renderSvg(layout);
+
+  assert.doesNotMatch(svg, /<script>/);
+  assert.match(svg, /&lt;script&gt;/);
+  assert.match(svg, /A &amp; B/);
+});

@@ -2,6 +2,18 @@
 
 Private Eidos-owned graph layout and static rendering toolkit.
 
+## North Star
+
+Amazing here means small and dependable:
+
+- no runtime dependencies
+- no browser-only assumptions
+- no hidden state
+- no auto-updating outside layout engine
+- deterministic output for the same input
+- useful from server-rendered pages first
+- simple enough that Codex can safely modify it
+
 This exists for small operator maps, infrastructure diagrams, data-flow maps, and proof surfaces where we want:
 
 - deterministic layout
@@ -11,6 +23,22 @@ This exists for small operator maps, infrastructure diagrams, data-flow maps, an
 - portable output for Hono, Next, Astro, static HTML, or CLI reports
 
 It is not trying to replace React Flow, Cytoscape, D3, or ELK for large interactive graph applications.
+
+## Guardrails
+
+Run:
+
+```sh
+npm run verify
+```
+
+The guard checks:
+
+- package has zero runtime dependencies
+- source does not import heavyweight graph/browser runtimes
+- built JS stays below the current 12 KB budget
+
+If we ever need to cross one of those boundaries, it should be a conscious versioned decision, not dependency drift.
 
 ## Use
 
