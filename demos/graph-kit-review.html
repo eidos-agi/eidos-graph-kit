@@ -39,14 +39,15 @@
     [class*="-title"] { dominant-baseline: middle; fill: var(--ink); font-size: 13px; font-weight: 800; text-anchor: middle; }
     [class*="-subtitle"] { fill: var(--muted); font-size: 11px; text-anchor: middle; }
     [class*="-kind"] { fill: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-anchor: middle; text-transform: uppercase; }
-    [class*="-popover"] { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
-    [class*="-node"]:hover [class*="-popover"], [class*="-node"].is-active [class*="-popover"], [class*="-node"]:focus [class*="-popover"] { opacity: 1; pointer-events: auto; }
-    [class*="-popover-card"] { background: #fff; border: 1px solid #cfd8cf; box-shadow: 0 12px 28px rgba(23, 32, 27, 0.14); color: var(--ink); font: 12px/1.35 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-height: 96px; padding: 10px; }
-    [class*="-popover-card"] strong { display: block; font-size: 13px; margin-bottom: 2px; }
-    [class*="-popover-author"] { color: var(--green); font-size: 11px; font-weight: 800; margin-bottom: 6px; text-transform: uppercase; }
-    [class*="-popover-details"] { color: var(--muted); margin: 0 0 8px; }
-    [class*="-popover-links"] { display: flex; flex-wrap: wrap; gap: 5px; }
-    [class*="-popover-pill"] { border: 1px solid #d9dfd7; color: var(--ink); padding: 3px 6px; text-decoration: none; }
+    [class*="-popover"] { display: none; }
+    [class*="-node"].is-active > rect:not([class*="-hit-area"]) { filter: drop-shadow(0 0 0.35rem rgba(31, 122, 77, 0.22)); }
+    .floating-popover { background: #fff; border: 1px solid #cfd8cf; box-shadow: 0 16px 34px rgba(23, 32, 27, 0.18); color: var(--ink); display: none; font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 320px; min-width: 280px; padding: 12px; position: fixed; z-index: 20; }
+    .floating-popover.is-visible { display: block; }
+    .floating-popover strong { display: block; font-size: 14px; margin-bottom: 2px; }
+    .floating-popover [class*="-popover-author"] { color: #1f7a4d; display: block; font-size: 11px; font-weight: 800; margin-bottom: 6px; text-transform: uppercase; }
+    .floating-popover [class*="-popover-details"] { color: #334139; display: block; margin: 0 0 10px; }
+    .floating-popover [class*="-popover-links"] { display: flex; flex-wrap: wrap; gap: 6px; }
+    .floating-popover [class*="-popover-pill"] { border: 1px solid #d9dfd7; color: var(--ink); display: inline-block; padding: 4px 7px; text-decoration: none; }
     .diagnostics { display: grid; gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; }
     .diagnostics li { background: #fff; border: 1px solid var(--line); color: var(--muted); padding: 8px 10px; }
     .diagnostics li[data-level="error"] { border-color: #efb4a8; color: #7f1d1d; }
@@ -161,36 +162,71 @@
     </section>
   
   </main>
+  <div class="floating-popover" id="floating-popover"></div>
   <script>
     const buttons = [...document.querySelectorAll("button[data-target]")];
     const panels = [...document.querySelectorAll(".panel")];
+    const floatingPopover = document.querySelector("#floating-popover");
+    let pinnedNode = undefined;
     for (const button of buttons) {
       button.addEventListener("click", () => {
         buttons.forEach((item) => item.classList.toggle("active", item === button));
         panels.forEach((panel) => panel.classList.toggle("active", panel.id === button.dataset.target));
+        pinnedNode = undefined;
+        activateNode(undefined);
       });
     }
     const graphNodes = () => [...document.querySelectorAll('[class*="-nodes"] > [class*="-node"]')];
+    const visibleNodeRect = (node) => {
+      const rects = [...node.querySelectorAll("rect")].filter((rect) => !rect.getAttribute("class")?.includes("-hit-area"));
+      return rects[0]?.getBoundingClientRect() ?? node.getBoundingClientRect();
+    };
+    const positionPopover = (activeNode) => {
+      const card = activeNode?.querySelector('[class*="-popover-card"]');
+      if (!activeNode || !card || !floatingPopover) {
+        floatingPopover?.classList.remove("is-visible");
+        return;
+      }
+      floatingPopover.innerHTML = card.innerHTML;
+      const rect = visibleNodeRect(activeNode);
+      const margin = 12;
+      const popoverWidth = 320;
+      let left = rect.right + margin;
+      if (left + popoverWidth > window.innerWidth - margin) left = rect.left - popoverWidth - margin;
+      let top = rect.top - 8;
+      floatingPopover.style.left = Math.max(margin, left) + "px";
+      floatingPopover.style.top = Math.max(margin, Math.min(top, window.innerHeight - 180)) + "px";
+      floatingPopover.classList.add("is-visible");
+    };
     const activateNode = (activeNode) => {
       for (const node of graphNodes()) node.classList.toggle("is-active", node === activeNode);
       activeNode?.parentElement?.appendChild(activeNode);
+      positionPopover(activeNode);
     };
     for (const node of graphNodes()) {
       node.addEventListener("mouseenter", () => activateNode(node));
-      node.addEventListener("mouseleave", () => node.classList.remove("is-active"));
+      node.addEventListener("mouseleave", () => {
+        if (pinnedNode !== node) activateNode(pinnedNode);
+      });
       node.addEventListener("pointerenter", () => activateNode(node));
-      node.addEventListener("pointerleave", () => node.classList.remove("is-active"));
+      node.addEventListener("pointerleave", () => {
+        if (pinnedNode !== node) activateNode(pinnedNode);
+      });
       node.addEventListener("focus", () => activateNode(node));
-      node.addEventListener("blur", () => node.classList.remove("is-active"));
+      node.addEventListener("blur", () => {
+        if (pinnedNode !== node) activateNode(pinnedNode);
+      });
       node.addEventListener("click", () => {
-        const shouldActivate = !node.classList.contains("is-active");
-        activateNode(shouldActivate ? node : undefined);
+        pinnedNode = pinnedNode === node ? undefined : node;
+        activateNode(pinnedNode ?? node);
       });
     }
     document.addEventListener("mousemove", (event) => {
+      if (pinnedNode) return;
       const target = document.elementFromPoint(event.clientX, event.clientY);
       const activeNode = target?.closest?.('[class*="-nodes"] > [class*="-node"]');
-      if (activeNode) activateNode(activeNode);
+      if (target?.closest?.(".floating-popover")) return;
+      activateNode(activeNode);
     });
   </script>
 </body>
