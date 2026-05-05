@@ -123,17 +123,17 @@ test("renderSvg draws optional node popovers", () => {
 
 test("renderSvg draws labeled sections with corner icons", () => {
   const layout = layoutGraph({
-    sections: [{ id: "railway", title: "Railway", iconDataUrl: "data:image/svg+xml;base64,PHN2Zy8+" }],
+    sections: [{ id: "runtime", title: "Runtime", iconDataUrl: "data:image/svg+xml;base64,PHN2Zy8+" }],
     nodes: [
-      { id: "a", title: "A", layer: "one", section: "railway" },
-      { id: "b", title: "B", layer: "two", section: "railway" },
+      { id: "a", title: "A", layer: "one", section: "runtime" },
+      { id: "b", title: "B", layer: "two", section: "runtime" },
     ],
     edges: [{ from: "a", to: "b" }],
   });
   const svg = renderSvg(layout);
 
   assert.equal(layout.sections.length, 1);
-  assert.match(svg, /Railway/);
+  assert.match(svg, /Runtime/);
   assert.match(svg, /<image /);
   assert.match(svg, /data:image\/svg\+xml;base64/);
 });

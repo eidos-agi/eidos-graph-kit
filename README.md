@@ -1,62 +1,27 @@
 # Eidos Graph Kit
 
-Private Eidos-owned graph layout and static rendering toolkit.
+[![CI](https://github.com/eidos-agi/eidos-graph-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/eidos-agi/eidos-graph-kit/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@eidos-agi/graph-kit)](https://www.npmjs.com/package/@eidos-agi/graph-kit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## North Star
+Tiny deterministic graph layout and SVG rendering toolkit.
 
-Amazing here means small and dependable:
+Eidos Graph Kit is for small operator maps, infrastructure diagrams, data-flow maps, and proof surfaces where you want:
 
-- no runtime dependencies
-- no browser-only assumptions
-- no hidden state
-- no auto-updating outside layout engine
 - deterministic output for the same input
-- useful from server-rendered pages first
-- simple enough that Codex can safely modify it
-
-This exists for small operator maps, infrastructure diagrams, data-flow maps, and proof surfaces where we want:
-
-- deterministic layout
-- no runtime graph dependency
-- server-renderable SVG/HTML
-- enough algorithmic structure that nodes are actually connected
-- portable output for Hono, Next, Astro, static HTML, or CLI reports
+- zero runtime dependencies
+- server-renderable SVG
+- typed graph data
+- basic diagnostics for bad graph inputs
+- enough geometry handling that nodes are visibly connected
 
 It is not trying to replace React Flow, Cytoscape, D3, or ELK for large interactive graph applications.
 
-## Guardrails
-
-Run:
+## Install
 
 ```sh
-npm run verify
+npm install @eidos-agi/graph-kit
 ```
-
-The guard checks:
-
-- package has zero runtime dependencies
-- source does not import heavyweight graph/browser runtimes
-- built JS stays below the current 19.5 KB budget
-
-The budget includes layout modes, node/edge geometry diagnostics, obstacle-aware connector routing, and labeled section boxes. If we ever need to cross one of those boundaries again, it should be a conscious versioned decision, not dependency drift.
-
-## Review Harness
-
-Build the package and generate the local review page:
-
-```sh
-npm run build
-node scripts/build-review-page.mjs
-python3 -m http.server 4191
-```
-
-Then open:
-
-```text
-http://localhost:4191/demos/graph-kit-review.html
-```
-
-The page has five tabs that exercise the real renderer: Data Daemon, Hub Spokes, Diamond, Crowded, and Bad Input. Keep this page intentionally blunt. It should expose layout failures, dropped edges, cycles, back-edges, long jumps, and fan-in pressure before we ship the kit into another app.
 
 ## Use
 
@@ -81,23 +46,90 @@ const layout = layoutGraph(
 const svg = renderSvg(layout);
 ```
 
-## Current Layout Algorithms
+## Layout Modes
 
 `layoutGraph` currently supports three deterministic modes:
 
-- `pipeline`: left-to-right declared layers for ETL and data-flow maps.
+- `pipeline`: left-to-right declared layers for ETL, process, and data-flow maps.
 - `hubSpoke`: one central node with satellites arranged around it.
-- `fanIn`: many sources arranged into two input columns feeding one runtime or collector.
+- `fanIn`: many sources arranged into input columns feeding one runtime or collector.
 
-`layeredLayout` remains available as the compatibility entrypoint for pipeline-style graphs. Edges resolve to positioned node pairs and can be rendered as cubic paths. Layouts also include diagnostics from `analyzeGraph` so callers can surface missing nodes, cycles, back-edges, long jumps, and crowded fan-in.
+`layeredLayout` remains available as the compatibility entrypoint for pipeline-style graphs.
 
-The layout also understands the rendered card footprint. It expands cramped canvases rather than placing node cards on top of each other, reports geometry diagnostics for node overlap and suspicious edge overlap, and routes connectors around blocking node boxes when the default curve would pass behind a card.
+## Diagnostics
 
-Nodes can carry optional `iconDataUrl` values for item-level corner icons and optional `popover` metadata for hover inspection. Popovers support a title, author or owner, details, and links that callers can style as pills. Nodes can also belong to labeled `sections`, such as Railway, Supabase, or app surfaces. The renderer draws section boxes behind their child nodes and can place a base64 icon in the section corner.
+Layouts include diagnostics from `analyzeGraph`, including:
 
-This is deliberately simple. The next useful algorithms are:
+- missing nodes
+- cycles
+- back-edges
+- long layer jumps
+- crowded fan-in
+- node overlap
+- suspicious edge overlap
 
-- crossing minimization inside each layer
-- edge bundling for repeated source-to-runtime paths
-- automatic layer inference from a DAG
-- collision-aware card sizing
+The renderer can also route connectors around blocking node boxes when the default curve would pass behind a card.
+
+## Sections, Icons, And Popovers
+
+Nodes can carry optional `iconDataUrl` values for item-level corner icons and optional `popover` metadata for inspection UIs. Popovers support a title, author or owner, details, and links that callers can style as pills.
+
+Nodes can also belong to labeled `sections`, such as `Sources`, `Runtime`, `Warehouse`, or `Apps`. The renderer draws section boxes behind their child nodes and can place a base64 icon in the section corner.
+
+## Review Harness
+
+Build the package and generate the local review page:
+
+```sh
+npm run review
+python3 -m http.server 4191
+```
+
+Then open:
+
+```text
+http://localhost:4191/demos/graph-kit-review.html
+```
+
+The review page uses public-safe synthetic examples. It should expose layout failures, dropped edges, cycles, back-edges, long jumps, hover behavior, and fan-in pressure before the package is used in another app.
+
+## Guardrails
+
+Run:
+
+```sh
+npm run verify
+```
+
+The guard checks:
+
+- package has zero runtime dependencies
+- source does not import heavyweight graph/browser runtimes
+- built JS stays below the current size budget
+
+The budget includes layout modes, node/edge geometry diagnostics, obstacle-aware connector routing, labeled section boxes, and popover metadata emission. If the package crosses that boundary, it should be a conscious versioned decision, not dependency drift.
+
+## Development
+
+```sh
+npm ci
+npm run verify
+npm run review
+```
+
+## Release
+
+This package publishes to npm as `@eidos-agi/graph-kit`.
+
+For maintainers:
+
+```sh
+npm version patch
+git push --follow-tags
+```
+
+The publish workflow uses npm provenance and GitHub Actions OIDC. Do not add long-lived npm tokens to this repository.
+
+## License
+
+MIT - see [LICENSE](LICENSE).

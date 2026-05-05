@@ -3,10 +3,10 @@ import { layoutGraph, renderSvg } from "../dist/src/index.js";
 
 const makeIcon = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 const icons = {
-  railway: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4" fill="#17201b"/><path d="M7 8h10M7 12h10M7 16h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'),
-  supabase: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 3v8h7L10 21v-8H4L13 3z" fill="#249361"/></svg>'),
-  greenmark: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 4C10 4 5 10 5 19c7 0 14-5 15-15z" fill="#6a9f45"/><path d="M7 17c5-4 7-9 9-11" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'),
+  app: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3" fill="#155e75"/><path d="M8 10h8M8 14h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'),
+  platform: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4" fill="#17201b"/><path d="M7 8h10M7 12h10M7 16h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'),
   source: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#6a9f45"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>'),
+  store: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 3v8h7L10 21v-8H4L13 3z" fill="#249361"/></svg>'),
   transform: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 7h12m4 0-3-3m3 3-3 3M20 17H8m-4 0 3-3m-3 3 3 3" stroke="#64748b" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'),
   publish: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3v12m0-12 4 4m-4-4-4 4m-4 10h16" stroke="#a76011" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'),
 };
@@ -15,64 +15,62 @@ const popover = (author, details, links = []) => ({ author, details, links });
 
 const cases = [
   {
-    id: "daemon",
-    label: "Data Daemon",
-    note: "Real-ish Greenmark flow: many sources, metadata side path, publish to QA and Cerebro.",
+    id: "pipeline",
+    label: "Pipeline",
+    note: "Synthetic data-flow map with sections, icons, routed edges, and public-safe hover metadata.",
     graph: {
       sections: [
-        { id: "sources", title: "Source systems", iconDataUrl: icons.greenmark },
-        { id: "railway", title: "Railway", iconDataUrl: icons.railway },
-        { id: "supabase", title: "Supabase", iconDataUrl: icons.supabase },
-        { id: "apps", title: "Apps", iconDataUrl: icons.greenmark },
+        { id: "sources", title: "Sources", iconDataUrl: icons.source },
+        { id: "runtime", title: "Runtime", iconDataUrl: icons.platform },
+        { id: "warehouse", title: "Warehouse", iconDataUrl: icons.store },
+        { id: "apps", title: "Apps", iconDataUrl: icons.app },
       ],
       nodes: [
-        { id: "fleetio", title: "Fleetio", subtitle: "fleet source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources", popover: popover("Data daemon", "Fleet maintenance and asset source feeding bronze loads.", [{ label: "Source", href: "#" }, { label: "Runbook", href: "#" }]) },
-        { id: "sage", title: "Sage", subtitle: "finance source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources", popover: popover("Finance", "Accounting source for revenue, costs, and financial reports.", [{ label: "Owner", href: "#" }]) },
-        { id: "hubspot", title: "HubSpot", subtitle: "sales source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources", popover: popover("Sales", "CRM source for deals, customers, and pipeline movement.", [{ label: "CRM", href: "#" }]) },
-        { id: "dagster", title: "data-daemon-v5", subtitle: "Dagster runtime", iconDataUrl: icons.railway, kind: "runtime", layer: "runtime", section: "railway", popover: popover("Platform", "Orchestrates source pulls, dbt transforms, and publish assets.", [{ label: "Logs", href: "#" }, { label: "Deploy", href: "#" }]) },
-        { id: "ops", title: "ops-postgres", subtitle: "run metadata", iconDataUrl: icons.railway, kind: "warehouse", layer: "meta", section: "railway", popover: popover("Platform", "Stores daemon run state, proofs, failures, and operator evidence.", [{ label: "Table", href: "#" }]) },
-        { id: "bronze", title: "bronze", subtitle: "raw dlt loads", iconDataUrl: icons.supabase, kind: "warehouse", layer: "bronze", section: "supabase", popover: popover("Warehouse", "Raw landing schema. This should stay close to source shape.", [{ label: "Schema", href: "#" }]) },
-        { id: "dbt", title: "dbt", subtitle: "transforms", iconDataUrl: icons.transform, kind: "transform", layer: "transform", section: "railway", popover: popover("Analytics engineering", "Turns bronze records into cleaned silver models and publishable gold assets.", [{ label: "Models", href: "#" }]) },
-        { id: "silver", title: "silver", subtitle: "clean models", iconDataUrl: icons.supabase, kind: "warehouse", layer: "silver", section: "supabase", popover: popover("Warehouse", "Cleaned business entities with source quirks normalized.", [{ label: "Docs", href: "#" }]) },
-        { id: "publish", title: "publish", subtitle: "scorecard asset", iconDataUrl: icons.publish, kind: "publish", layer: "publish", section: "railway", popover: popover("Analytics engineering", "Publishes the dashboard-facing contract after validation.", [{ label: "Asset", href: "#" }, { label: "Proof", href: "#" }]) },
-        { id: "gold", title: "gold", subtitle: "Supabase", iconDataUrl: icons.supabase, kind: "warehouse", layer: "serve", section: "supabase", popover: popover("Warehouse", "Business-facing schema exposed through PostgREST and RLS.", [{ label: "RLS", href: "#" }]) },
-        { id: "cerebro", title: "Cerebro", subtitle: "business app", iconDataUrl: icons.greenmark, kind: "app", layer: "app", section: "apps", popover: popover("Product", "Stakeholder-facing SaaS dashboard for daily business operations.", [{ label: "Open", href: "#" }]) },
-        { id: "qa", title: "QA", subtitle: "operator proof", iconDataUrl: icons.greenmark, kind: "app", layer: "app", section: "apps", popover: popover("Platform", "Internal operator app for checks, wiki, deploys, and infrastructure proof.", [{ label: "Open", href: "#" }]) },
+        { id: "billing", title: "Billing", subtitle: "source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources", popover: popover("Example team", "Synthetic billing records used to prove source fan-in.", [{ label: "Source", href: "#" }, { label: "Runbook", href: "#" }]) },
+        { id: "crm", title: "CRM", subtitle: "source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources", popover: popover("Example team", "Synthetic customer records used in the review harness.", [{ label: "Owner", href: "#" }]) },
+        { id: "support", title: "Support", subtitle: "source", iconDataUrl: icons.source, kind: "source", layer: "source", section: "sources", popover: popover("Example team", "Synthetic tickets used to exercise source-to-runtime routing.", [{ label: "Docs", href: "#" }]) },
+        { id: "collector", title: "Collector", subtitle: "scheduled job", iconDataUrl: icons.platform, kind: "runtime", layer: "runtime", section: "runtime", popover: popover("Platform", "Collects source records and writes raw batches.", [{ label: "Logs", href: "#" }, { label: "Deploy", href: "#" }]) },
+        { id: "metadata", title: "Metadata", subtitle: "run state", iconDataUrl: icons.platform, kind: "warehouse", layer: "meta", section: "runtime", popover: popover("Platform", "Stores synthetic run status and proof records.", [{ label: "Table", href: "#" }]) },
+        { id: "raw", title: "Raw Store", subtitle: "landing", iconDataUrl: icons.store, kind: "warehouse", layer: "raw", section: "warehouse", popover: popover("Warehouse", "Raw landing area for synthetic records.", [{ label: "Schema", href: "#" }]) },
+        { id: "normalize", title: "Normalize", subtitle: "transform", iconDataUrl: icons.transform, kind: "transform", layer: "transform", section: "runtime", popover: popover("Data", "Normalizes raw records into a reviewable model.", [{ label: "Models", href: "#" }]) },
+        { id: "model", title: "Model Store", subtitle: "serving", iconDataUrl: icons.store, kind: "warehouse", layer: "serve", section: "warehouse", popover: popover("Warehouse", "Serving model for app and QA surfaces.", [{ label: "Docs", href: "#" }]) },
+        { id: "publish", title: "Publish", subtitle: "contract", iconDataUrl: icons.publish, kind: "publish", layer: "publish", section: "runtime", popover: popover("Data", "Publishes a versioned read contract after validation.", [{ label: "Asset", href: "#" }, { label: "Proof", href: "#" }]) },
+        { id: "dashboard", title: "Dashboard", subtitle: "app", iconDataUrl: icons.app, kind: "app", layer: "app", section: "apps", popover: popover("Product", "Example dashboard reading from the serving model.", [{ label: "Open", href: "#" }]) },
+        { id: "qa", title: "QA", subtitle: "checks", iconDataUrl: icons.app, kind: "app", layer: "app", section: "apps", popover: popover("Platform", "Example operator surface for proofs and checks.", [{ label: "Open", href: "#" }]) },
       ],
       edges: [
-        { from: "fleetio", to: "dagster" },
-        { from: "sage", to: "dagster" },
-        { from: "hubspot", to: "dagster" },
-        { from: "dagster", to: "ops" },
-        { from: "dagster", to: "bronze" },
-        { from: "bronze", to: "dbt" },
-        { from: "dbt", to: "silver" },
-        { from: "silver", to: "publish" },
-        { from: "publish", to: "gold" },
-        { from: "gold", to: "cerebro" },
-        { from: "ops", to: "qa" },
+        { from: "billing", to: "collector" },
+        { from: "crm", to: "collector" },
+        { from: "support", to: "collector" },
+        { from: "collector", to: "metadata" },
+        { from: "collector", to: "raw" },
+        { from: "raw", to: "normalize" },
+        { from: "normalize", to: "model" },
+        { from: "model", to: "publish" },
+        { from: "publish", to: "dashboard" },
         { from: "publish", to: "qa" },
+        { from: "metadata", to: "qa" },
       ],
     },
-    options: { mode: "pipeline", width: 1120, height: 380 },
+    options: { mode: "pipeline", width: 1040, height: 380 },
   },
   {
     id: "hub",
     label: "Hub Spokes",
-    note: "Basic central app with satellites. This should be graceful; if not, the library is too primitive.",
+    note: "A central app with satellites. This exercises radial placement and connection readability.",
     graph: {
       nodes: [
-        { id: "hub", title: "Cerebro", subtitle: "central hub", kind: "app", layer: "hub" },
-        { id: "qa", title: "QA", subtitle: "operator site", kind: "app", layer: "spoke" },
-        { id: "mcp", title: "MCP", subtitle: "AI access", kind: "service", layer: "spoke" },
-        { id: "db", title: "Supabase", subtitle: "auth + data", kind: "warehouse", layer: "spoke" },
-        { id: "railway", title: "Railway", subtitle: "runtime", kind: "runtime", layer: "spoke" },
+        { id: "hub", title: "Workspace", subtitle: "central hub", kind: "app", layer: "hub" },
+        { id: "qa", title: "Checks", subtitle: "operator site", kind: "app", layer: "spoke" },
+        { id: "assistant", title: "Assistant", subtitle: "AI access", kind: "service", layer: "spoke" },
+        { id: "store", title: "Store", subtitle: "auth + data", kind: "warehouse", layer: "spoke" },
+        { id: "runtime", title: "Runtime", subtitle: "workers", kind: "runtime", layer: "spoke" },
       ],
       edges: [
         { from: "hub", to: "qa" },
-        { from: "hub", to: "mcp" },
-        { from: "hub", to: "db" },
-        { from: "hub", to: "railway" },
+        { from: "hub", to: "assistant" },
+        { from: "hub", to: "store" },
+        { from: "hub", to: "runtime" },
       ],
     },
     options: { mode: "hubSpoke", hubId: "hub", width: 900, height: 380 },
@@ -108,18 +106,18 @@ const cases = [
     note: "Lots of sources into one runtime. This exposes text collisions and edge bundling problems.",
     graph: {
       nodes: [
-        ...["HubSpot", "Sage", "Fleetio", "Navusoft", "Paylocity", "Samba", "WAM", "3rd Eye"].map((title) => ({
-          id: title.toLowerCase().replaceAll(" ", "-"),
+        ...["Billing", "CRM", "Support", "Inventory", "Payroll", "Events", "Forms", "Telemetry"].map((title) => ({
+          id: title.toLowerCase(),
           title,
           subtitle: "source",
           kind: "source",
           layer: "source",
         })),
         { id: "runtime", title: "Runtime", subtitle: "collector", kind: "runtime", layer: "runtime" },
-        { id: "warehouse", title: "Warehouse", subtitle: "bronze", kind: "warehouse", layer: "warehouse" },
+        { id: "warehouse", title: "Warehouse", subtitle: "landing", kind: "warehouse", layer: "warehouse" },
       ],
       edges: [
-        ...["hubspot", "sage", "fleetio", "navusoft", "paylocity", "samba", "wam", "3rd-eye"].map((from) => ({ from, to: "runtime" })),
+        ...["billing", "crm", "support", "inventory", "payroll", "events", "forms", "telemetry"].map((from) => ({ from, to: "runtime" })),
         { from: "runtime", to: "warehouse" },
       ],
     },
@@ -235,7 +233,7 @@ const html = `<!doctype html>
 <body>
   <main>
     <h1>Eidos Graph Kit Review</h1>
-    <p>Five tabs using the real library output. Use this to judge what is broken before adding features.</p>
+    <p>Five tabs using synthetic data. Use this to judge layout behavior before adding features.</p>
     <nav class="tabs">${tabs}</nav>
     ${panels}
   </main>
@@ -245,14 +243,6 @@ const html = `<!doctype html>
     const panels = [...document.querySelectorAll(".panel")];
     const floatingPopover = document.querySelector("#floating-popover");
     let pinnedNode = undefined;
-    for (const button of buttons) {
-      button.addEventListener("click", () => {
-        buttons.forEach((item) => item.classList.toggle("active", item === button));
-        panels.forEach((panel) => panel.classList.toggle("active", panel.id === button.dataset.target));
-        pinnedNode = undefined;
-        activateNode(undefined);
-      });
-    }
     const graphNodes = () => [...document.querySelectorAll('[class*="-nodes"] > [class*="-node"]')];
     const visibleNodeRect = (node) => {
       const rects = [...node.querySelectorAll("rect")].filter((rect) => !rect.getAttribute("class")?.includes("-hit-area"));
@@ -280,13 +270,17 @@ const html = `<!doctype html>
       activeNode?.parentElement?.appendChild(activeNode);
       positionPopover(activeNode);
     };
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        buttons.forEach((item) => item.classList.toggle("active", item === button));
+        panels.forEach((panel) => panel.classList.toggle("active", panel.id === button.dataset.target));
+        pinnedNode = undefined;
+        activateNode(undefined);
+      });
+    }
     for (const node of graphNodes()) {
       node.addEventListener("mouseenter", () => activateNode(node));
       node.addEventListener("mouseleave", () => {
-        if (pinnedNode !== node) activateNode(pinnedNode);
-      });
-      node.addEventListener("pointerenter", () => activateNode(node));
-      node.addEventListener("pointerleave", () => {
         if (pinnedNode !== node) activateNode(pinnedNode);
       });
       node.addEventListener("focus", () => activateNode(node));
