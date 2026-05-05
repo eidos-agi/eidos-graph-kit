@@ -381,15 +381,18 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
       const icon = node.iconDataUrl
         ? `<image href="${escapeAttr(node.iconDataUrl)}" xlink:href="${escapeAttr(node.iconDataUrl)}" x="${x + nodeWidth - 24}" y="${y + 8}" width="16" height="16" />`
         : "";
+      const popover = renderPopover(node, x + nodeWidth + 10, y - 6, layout.width, layout.height, prefix);
+      const hitArea = node.popover ? renderPopoverHitArea(x, y, nodeWidth, nodeHeight, x + nodeWidth + 10, y - 6, layout.width, layout.height, prefix) : "";
 
       return [
         `<g class="${prefix}-node ${prefix}-${escapeAttr(node.kind ?? "node")}" data-node-id="${escapeAttr(node.id)}" tabindex="0">`,
+        hitArea,
         `<rect x="${x}" y="${y}" width="${nodeWidth}" height="${nodeHeight}" rx="7" />`,
         icon,
         label,
         `<text x="${node.x}" y="${node.y - 2}" class="${prefix}-title">${escapeText(node.title)}</text>`,
         subtitle,
-        renderPopover(node, x + nodeWidth + 10, y - 6, layout.width, layout.height, prefix),
+        popover,
         "</g>",
       ].join("");
     })
@@ -407,6 +410,29 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
     `<g class="${prefix}-nodes">${nodes}</g>`,
     "</svg>",
   ].join("");
+}
+
+function renderPopoverHitArea(
+  nodeX: number,
+  nodeY: number,
+  nodeWidth: number,
+  nodeHeight: number,
+  popoverX: number,
+  popoverY: number,
+  width: number,
+  height: number,
+  prefix: string,
+): string {
+  const popoverWidth = 210;
+  const popoverHeight = 132;
+  const left = Math.max(6, Math.min(Math.round(popoverX), width - popoverWidth - 6));
+  const top = Math.max(6, Math.min(Math.round(popoverY), height - popoverHeight - 6));
+  const hitLeft = Math.min(nodeX, left) - 4;
+  const hitTop = Math.min(nodeY, top) - 4;
+  const hitRight = Math.max(nodeX + nodeWidth, left + popoverWidth) + 4;
+  const hitBottom = Math.max(nodeY + nodeHeight, top + popoverHeight) + 4;
+
+  return `<rect class="${prefix}-hit-area" x="${Math.round(hitLeft)}" y="${Math.round(hitTop)}" width="${Math.round(hitRight - hitLeft)}" height="${Math.round(hitBottom - hitTop)}" style="fill: transparent; stroke: transparent; pointer-events: all;" />`;
 }
 
 function renderPopover(node: PositionedNode, x: number, y: number, width: number, height: number, prefix: string): string {

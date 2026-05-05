@@ -114,6 +114,7 @@ test("renderSvg draws optional node popovers", () => {
   const svg = renderSvg(layout);
 
   assert.match(svg, /<foreignObject /);
+  assert.match(svg, /-hit-area/);
   assert.match(svg, /Runtime/);
   assert.match(svg, /Platform/);
   assert.match(svg, /Owns data collection\./);

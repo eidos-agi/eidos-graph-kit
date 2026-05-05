@@ -206,6 +206,7 @@ const html = `<!doctype html>
     [class*="-section"] rect { fill: #f8faf7; stroke: #cfd8cf; stroke-dasharray: 4 4; stroke-width: 1; }
     [class*="-section-title"] { fill: var(--muted); font-size: 11px; font-weight: 800; text-anchor: start; text-transform: uppercase; }
     [class*="-node"] rect { fill: #fff; stroke: var(--line); stroke-width: 1; }
+    [class*="-node"] [class*="-hit-area"] { cursor: pointer; fill: transparent; stroke: transparent; }
     [class*="-source"] rect { stroke: #6a9f45; stroke-width: 2; }
     [class*="-runtime"] rect { stroke: #0f603b; stroke-width: 2; }
     [class*="-warehouse"] rect { stroke: #1f7a4d; stroke-width: 2; }
@@ -246,18 +247,28 @@ const html = `<!doctype html>
         panels.forEach((panel) => panel.classList.toggle("active", panel.id === button.dataset.target));
       });
     }
-    for (const node of document.querySelectorAll('[class*="-nodes"] > [class*="-node"]')) {
-      node.addEventListener("mouseenter", () => node.classList.add("is-active"));
+    const graphNodes = () => [...document.querySelectorAll('[class*="-nodes"] > [class*="-node"]')];
+    const activateNode = (activeNode) => {
+      for (const node of graphNodes()) node.classList.toggle("is-active", node === activeNode);
+      activeNode?.parentElement?.appendChild(activeNode);
+    };
+    for (const node of graphNodes()) {
+      node.addEventListener("mouseenter", () => activateNode(node));
       node.addEventListener("mouseleave", () => node.classList.remove("is-active"));
-      node.addEventListener("focus", () => node.classList.add("is-active"));
+      node.addEventListener("pointerenter", () => activateNode(node));
+      node.addEventListener("pointerleave", () => node.classList.remove("is-active"));
+      node.addEventListener("focus", () => activateNode(node));
       node.addEventListener("blur", () => node.classList.remove("is-active"));
       node.addEventListener("click", () => {
-        document.querySelectorAll('[class*="-nodes"] > [class*="-node"]').forEach((item) => {
-          if (item !== node) item.classList.remove("is-active");
-        });
-        node.classList.toggle("is-active");
+        const shouldActivate = !node.classList.contains("is-active");
+        activateNode(shouldActivate ? node : undefined);
       });
     }
+    document.addEventListener("mousemove", (event) => {
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const activeNode = target?.closest?.('[class*="-nodes"] > [class*="-node"]');
+      if (activeNode) activateNode(activeNode);
+    });
   </script>
 </body>
 </html>`;
