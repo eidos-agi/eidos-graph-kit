@@ -1,13 +1,14 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { layoutGraph, renderSvg } from "../dist/src/index.js";
 
+const makeIcon = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 const icons = {
-  railway: "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3QgeD0iMyIgeT0iNCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE2IiByeD0iNCIgZmlsbD0iIzE3MjAxYiIvPjxwYXRoIGQ9Ik03IDhoMTBNNyAxMmgxME03IDE2aDciIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=",
-  supabase: "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZyI+PHBhdGggZD0iTTEzIDN2OGg3TDEwIDIxdi04SDRMMTMgM3oiIGZpbGw9IiMyNDkzNjEiLz48L3N2Zz4=",
-  greenmark: "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZyI+PHBhdGggZD0iTTIwIDRDMTAgNCA1IDEwIDUgMTljNyAwIDE0LTUgMTUtMTV6IiBmaWxsPSIjNmE5ZjQ1Ii8+PHBhdGggZD0iTTcgMTdjNS00IDctOSA5LTExIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+PC9zdmc+",
-  source: "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZyI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iOSIgZmlsbD0iIzZhOWY0NSIvPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjMiIGZpbGw9IiNmZmYiLz48L3N2Zz4=",
-  transform: "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZyI+PHBhdGggZD0iTTQgN2gxMm00IDAtMy0zIDMgMy0zIDNNMjAgMTdIOG0tNCAwIDMtMy0zIDMgMyAzIiBzdHJva2U9IiM2NDc0OGIiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+",
-  publish: "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZyI+PHBhdGggZD0iTTEyIDN2MTJtMC0xMiA0IDRtLTQtNC00IDRtLTQgMTBoMTYiIHN0cm9rZT0iI2E3NjAxMSIgc3Ryb2tlLXdpZHRoPSIyIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=",
+  railway: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4" fill="#17201b"/><path d="M7 8h10M7 12h10M7 16h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'),
+  supabase: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 3v8h7L10 21v-8H4L13 3z" fill="#249361"/></svg>'),
+  greenmark: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 4C10 4 5 10 5 19c7 0 14-5 15-15z" fill="#6a9f45"/><path d="M7 17c5-4 7-9 9-11" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'),
+  source: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#6a9f45"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>'),
+  transform: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 7h12m4 0-3-3m3 3-3 3M20 17H8m-4 0 3-3m-3 3 3 3" stroke="#64748b" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'),
+  publish: makeIcon('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3v12m0-12 4 4m-4-4-4 4m-4 10h16" stroke="#a76011" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'),
 };
 
 const cases = [
