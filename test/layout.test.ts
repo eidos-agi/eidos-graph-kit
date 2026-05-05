@@ -54,6 +54,7 @@ test("renderSvg routes edges around blocking nodes", () => {
     layers: ["one", "two", "three"],
     droppedEdges: [],
     diagnostics: [],
+    sections: [],
     nodes: [
       { id: "a", title: "A", layer: "one", x: 80, y: 100 },
       { id: "blocker", title: "Blocker", layer: "two", x: 250, y: 100 },
@@ -77,6 +78,33 @@ test("renderSvg can keep direct curves", () => {
   const svg = renderSvg(layout, { routeEdges: false });
 
   assert.match(svg, / C /);
+});
+
+test("renderSvg draws labeled sections with corner icons", () => {
+  const layout = layoutGraph({
+    sections: [{ id: "railway", title: "Railway", iconDataUrl: "data:image/svg+xml;base64,PHN2Zy8+" }],
+    nodes: [
+      { id: "a", title: "A", layer: "one", section: "railway" },
+      { id: "b", title: "B", layer: "two", section: "railway" },
+    ],
+    edges: [{ from: "a", to: "b" }],
+  });
+  const svg = renderSvg(layout);
+
+  assert.equal(layout.sections.length, 1);
+  assert.match(svg, /Railway/);
+  assert.match(svg, /<image /);
+  assert.match(svg, /data:image\/svg\+xml;base64/);
+});
+
+test("sections are omitted when no nodes belong to them", () => {
+  const layout = layoutGraph({
+    sections: [{ id: "empty", title: "Empty" }],
+    nodes: [{ id: "a", title: "A", layer: "one" }],
+    edges: [],
+  });
+
+  assert.equal(layout.sections.length, 0);
 });
 
 test("layout is deterministic for the same input", () => {

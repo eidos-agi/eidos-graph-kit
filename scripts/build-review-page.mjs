@@ -1,25 +1,37 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { layoutGraph, renderSvg } from "../dist/src/index.js";
 
+const icons = {
+  railway: "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3QgeD0iMyIgeT0iNCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE2IiByeD0iNCIgZmlsbD0iIzE3MjAxYiIvPjxwYXRoIGQ9Ik03IDhoMTBNNyAxMmgxME03IDE2aDciIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=",
+  supabase: "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZyI+PHBhdGggZD0iTTEzIDN2OGg3TDEwIDIxdi04SDRMMTMgM3oiIGZpbGw9IiMyNDkzNjEiLz48L3N2Zz4=",
+  greenmark: "data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZyI+PHBhdGggZD0iTTIwIDRDMTAgNCA1IDEwIDUgMTljNyAwIDE0LTUgMTUtMTV6IiBmaWxsPSIjNmE5ZjQ1Ii8+PHBhdGggZD0iTTcgMTdjNS00IDctOSA5LTExIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIi8+PC9zdmc+",
+};
+
 const cases = [
   {
     id: "daemon",
     label: "Data Daemon",
     note: "Real-ish Greenmark flow: many sources, metadata side path, publish to QA and Cerebro.",
     graph: {
+      sections: [
+        { id: "sources", title: "Source systems", iconDataUrl: icons.greenmark },
+        { id: "railway", title: "Railway", iconDataUrl: icons.railway },
+        { id: "supabase", title: "Supabase", iconDataUrl: icons.supabase },
+        { id: "apps", title: "Apps", iconDataUrl: icons.greenmark },
+      ],
       nodes: [
-        { id: "fleetio", title: "Fleetio", subtitle: "fleet source", kind: "source", layer: "source" },
-        { id: "sage", title: "Sage", subtitle: "finance source", kind: "source", layer: "source" },
-        { id: "hubspot", title: "HubSpot", subtitle: "sales source", kind: "source", layer: "source" },
-        { id: "dagster", title: "data-daemon-v5", subtitle: "Dagster runtime", kind: "runtime", layer: "runtime" },
-        { id: "ops", title: "ops-postgres", subtitle: "run metadata", kind: "warehouse", layer: "meta" },
-        { id: "bronze", title: "bronze", subtitle: "raw dlt loads", kind: "warehouse", layer: "bronze" },
-        { id: "dbt", title: "dbt", subtitle: "transforms", kind: "transform", layer: "transform" },
-        { id: "silver", title: "silver", subtitle: "clean models", kind: "warehouse", layer: "silver" },
-        { id: "publish", title: "publish", subtitle: "scorecard asset", kind: "publish", layer: "publish" },
-        { id: "gold", title: "gold", subtitle: "Supabase", kind: "warehouse", layer: "serve" },
-        { id: "cerebro", title: "Cerebro", subtitle: "business app", kind: "app", layer: "app" },
-        { id: "qa", title: "QA", subtitle: "operator proof", kind: "app", layer: "app" },
+        { id: "fleetio", title: "Fleetio", subtitle: "fleet source", kind: "source", layer: "source", section: "sources" },
+        { id: "sage", title: "Sage", subtitle: "finance source", kind: "source", layer: "source", section: "sources" },
+        { id: "hubspot", title: "HubSpot", subtitle: "sales source", kind: "source", layer: "source", section: "sources" },
+        { id: "dagster", title: "data-daemon-v5", subtitle: "Dagster runtime", kind: "runtime", layer: "runtime", section: "railway" },
+        { id: "ops", title: "ops-postgres", subtitle: "run metadata", kind: "warehouse", layer: "meta", section: "railway" },
+        { id: "bronze", title: "bronze", subtitle: "raw dlt loads", kind: "warehouse", layer: "bronze", section: "supabase" },
+        { id: "dbt", title: "dbt", subtitle: "transforms", kind: "transform", layer: "transform", section: "railway" },
+        { id: "silver", title: "silver", subtitle: "clean models", kind: "warehouse", layer: "silver", section: "supabase" },
+        { id: "publish", title: "publish", subtitle: "scorecard asset", kind: "publish", layer: "publish", section: "railway" },
+        { id: "gold", title: "gold", subtitle: "Supabase", kind: "warehouse", layer: "serve", section: "supabase" },
+        { id: "cerebro", title: "Cerebro", subtitle: "business app", kind: "app", layer: "app", section: "apps" },
+        { id: "qa", title: "QA", subtitle: "operator proof", kind: "app", layer: "app", section: "apps" },
       ],
       edges: [
         { from: "fleetio", to: "dagster" },
@@ -185,6 +197,8 @@ const html = `<!doctype html>
     svg { display: block; min-width: 720px; width: 100%; }
     [class*="-edge"] { fill: none; stroke: var(--green); stroke-linecap: round; stroke-width: 2.5; }
     [class*="-arrowhead"] { fill: var(--green); }
+    [class*="-section"] rect { fill: #f8faf7; stroke: #cfd8cf; stroke-dasharray: 4 4; stroke-width: 1; }
+    [class*="-section-title"] { fill: var(--muted); font-size: 11px; font-weight: 800; text-anchor: start; text-transform: uppercase; }
     [class*="-node"] rect { fill: #fff; stroke: var(--line); stroke-width: 1; }
     [class*="-source"] rect { stroke: #6a9f45; stroke-width: 2; }
     [class*="-runtime"] rect { stroke: #0f603b; stroke-width: 2; }

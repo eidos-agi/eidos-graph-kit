@@ -15,7 +15,14 @@ export type GraphNode = {
   subtitle?: string;
   kind?: GraphNodeKind;
   layer: string;
+  section?: string;
   weight?: number;
+};
+
+export type GraphSection = {
+  id: string;
+  title: string;
+  iconDataUrl?: string;
 };
 
 export type GraphEdge = {
@@ -54,9 +61,17 @@ export type PositionedEdge = GraphEdge & {
   toNode: PositionedNode;
 };
 
+export type PositionedSection = GraphSection & {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 export type GraphInput = {
   nodes: GraphNode[];
   edges: GraphEdge[];
+  sections?: GraphSection[];
 };
 
 export type GraphLayout = {
@@ -64,6 +79,7 @@ export type GraphLayout = {
   height: number;
   nodes: PositionedNode[];
   edges: PositionedEdge[];
+  sections: PositionedSection[];
   layers: string[];
   droppedEdges: GraphEdge[];
   diagnostics: GraphDiagnostic[];
@@ -309,6 +325,7 @@ export type SvgRenderOptions = {
   classPrefix?: string;
   showLabels?: boolean;
   routeEdges?: boolean;
+  sectionPadding?: number;
 };
 
 export function edgePath(edge: PositionedEdge): string {
@@ -322,6 +339,21 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
   const prefix = options.classPrefix ?? "egk";
   const showLabels = options.showLabels ?? false;
   const routeEdges = options.routeEdges ?? true;
+  const sections = layout.sections
+    .map((section) => {
+      const icon = section.iconDataUrl
+        ? `<image href="${escapeAttr(section.iconDataUrl)}" x="${section.x + section.width - 30}" y="${section.y + 10}" width="18" height="18" />`
+        : "";
+
+      return [
+        `<g class="${prefix}-section">`,
+        `<rect x="${section.x}" y="${section.y}" width="${section.width}" height="${section.height}" rx="10" />`,
+        `<text x="${section.x + 14}" y="${section.y + 24}" class="${prefix}-section-title">${escapeText(section.title)}</text>`,
+        icon,
+        "</g>",
+      ].join("");
+    })
+    .join("");
 
   const edges = layout.edges
     .map((edge) => `<path class="${prefix}-edge" d="${escapeAttr(routeEdges ? routedEdgePath(edge, layout.nodes, layout.height, nodeWidth, nodeHeight) : edgePath(edge))}" />`)
@@ -351,6 +383,7 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
     `<polygon points="0 0, 10 3.5, 0 7" class="${prefix}-arrowhead" />`,
     "</marker>",
     "</defs>",
+    `<g class="${prefix}-sections">${sections}</g>`,
     `<g class="${prefix}-edges" marker-end="url(#${prefix}-arrowhead)">${edges}</g>`,
     `<g class="${prefix}-nodes">${nodes}</g>`,
     "</svg>",
@@ -403,6 +436,7 @@ function completeLayout(
   options: LayeredLayoutOptions = {},
 ): GraphLayout {
   const byId = new Map(nodes.map((node) => [node.id, node]));
+  const sections = positionSections(input.sections ?? [], nodes, options);
   const edges: PositionedEdge[] = [];
   const droppedEdges: GraphEdge[] = [];
 
@@ -422,10 +456,39 @@ function completeLayout(
     height,
     nodes,
     edges,
+    sections,
     layers,
     droppedEdges,
     diagnostics: [...analyzeGraph(input, { layers, fanInWarningAt: options.fanInWarningAt }), ...geometryDiagnostics(nodes, edges, options)],
   };
+}
+
+function positionSections(sections: GraphSection[], nodes: PositionedNode[], options: LayeredLayoutOptions): PositionedSection[] {
+  const nodeWidth = options.nodeWidth ?? 132;
+  const nodeHeight = options.nodeHeight ?? 76;
+  const padding = options.gapX ?? 48;
+
+  return sections
+    .map((section) => {
+      const sectionNodes = nodes.filter((node) => node.section === section.id);
+      if (sectionNodes.length === 0) {
+        return undefined;
+      }
+
+      const left = Math.min(...sectionNodes.map((node) => node.x - nodeWidth / 2)) - padding / 2;
+      const right = Math.max(...sectionNodes.map((node) => node.x + nodeWidth / 2)) + padding / 2;
+      const top = Math.min(...sectionNodes.map((node) => node.y - nodeHeight / 2)) - padding;
+      const bottom = Math.max(...sectionNodes.map((node) => node.y + nodeHeight / 2)) + padding / 2;
+
+      return {
+        ...section,
+        x: Math.round(left),
+        y: Math.round(top),
+        width: Math.round(right - left),
+        height: Math.round(bottom - top),
+      };
+    })
+    .filter((section): section is PositionedSection => Boolean(section));
 }
 
 function geometryDiagnostics(nodes: PositionedNode[], edges: PositionedEdge[], options: LayeredLayoutOptions): GraphDiagnostic[] {

@@ -36,9 +36,9 @@ The guard checks:
 
 - package has zero runtime dependencies
 - source does not import heavyweight graph/browser runtimes
-- built JS stays below the current 17.5 KB budget
+- built JS stays below the current 19.5 KB budget
 
-The budget includes layout modes, node/edge geometry diagnostics, and obstacle-aware connector routing. If we ever need to cross one of those boundaries again, it should be a conscious versioned decision, not dependency drift.
+The budget includes layout modes, node/edge geometry diagnostics, obstacle-aware connector routing, and labeled section boxes. If we ever need to cross one of those boundaries again, it should be a conscious versioned decision, not dependency drift.
 
 ## Review Harness
 
@@ -92,6 +92,8 @@ const svg = renderSvg(layout);
 `layeredLayout` remains available as the compatibility entrypoint for pipeline-style graphs. Edges resolve to positioned node pairs and can be rendered as cubic paths. Layouts also include diagnostics from `analyzeGraph` so callers can surface missing nodes, cycles, back-edges, long jumps, and crowded fan-in.
 
 The layout also understands the rendered card footprint. It expands cramped canvases rather than placing node cards on top of each other, reports geometry diagnostics for node overlap and suspicious edge overlap, and routes connectors around blocking node boxes when the default curve would pass behind a card.
+
+Nodes can belong to labeled `sections`, such as Railway, Supabase, or app surfaces. The renderer draws section boxes behind their child nodes and can place a base64 icon in the section corner.
 
 This is deliberately simple. The next useful algorithms are:
 
