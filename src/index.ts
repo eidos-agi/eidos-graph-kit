@@ -24,6 +24,24 @@ export type GraphEdge = {
   label?: string;
 };
 
+export type GraphDiagnosticLevel = "error" | "warn";
+
+export type GraphDiagnosticCode =
+  | "missing-node"
+  | "cycle"
+  | "back-edge"
+  | "long-edge"
+  | "fan-in";
+
+export type GraphDiagnostic = {
+  level: GraphDiagnosticLevel;
+  code: GraphDiagnosticCode;
+  message: string;
+  edge?: GraphEdge;
+  nodeId?: string;
+  count?: number;
+};
+
 export type PositionedNode = GraphNode & {
   x: number;
   y: number;
@@ -46,6 +64,7 @@ export type GraphLayout = {
   edges: PositionedEdge[];
   layers: string[];
   droppedEdges: GraphEdge[];
+  diagnostics: GraphDiagnostic[];
 };
 
 export type LayeredLayoutOptions = {
@@ -54,6 +73,7 @@ export type LayeredLayoutOptions = {
   marginX?: number;
   marginY?: number;
   layerOrder?: string[];
+  fanInWarningAt?: number;
 };
 
 export function layeredLayout(input: GraphInput, options: LayeredLayoutOptions = {}): GraphLayout {
@@ -94,7 +114,103 @@ export function layeredLayout(input: GraphInput, options: LayeredLayoutOptions =
     }
   }
 
-  return { width, height, nodes, edges, layers, droppedEdges };
+  return {
+    width,
+    height,
+    nodes,
+    edges,
+    layers,
+    droppedEdges,
+    diagnostics: analyzeGraph(input, {
+      layers,
+      fanInWarningAt: options.fanInWarningAt,
+    }),
+  };
+}
+
+export type AnalyzeGraphOptions = {
+  layers?: string[];
+  fanInWarningAt?: number;
+};
+
+export function analyzeGraph(input: GraphInput, options: AnalyzeGraphOptions = {}): GraphDiagnostic[] {
+  const diagnostics: GraphDiagnostic[] = [];
+  const nodesById = new Map(input.nodes.map((node) => [node.id, node]));
+  const layers = options.layers ?? unique(input.nodes.map((node) => node.layer));
+  const layerIndex = new Map(layers.map((layer, index) => [layer, index]));
+  const incoming = new Map<string, number>();
+  const outgoing = new Map<string, string[]>();
+
+  for (const node of input.nodes) {
+    incoming.set(node.id, 0);
+    outgoing.set(node.id, []);
+  }
+
+  for (const edge of input.edges) {
+    const fromNode = nodesById.get(edge.from);
+    const toNode = nodesById.get(edge.to);
+
+    if (!fromNode || !toNode) {
+      const missing = !fromNode ? edge.from : edge.to;
+      diagnostics.push({
+        level: "error",
+        code: "missing-node",
+        message: `Edge ${edge.from} -> ${edge.to} references missing node ${missing}.`,
+        edge,
+        nodeId: missing,
+      });
+      continue;
+    }
+
+    incoming.set(edge.to, (incoming.get(edge.to) ?? 0) + 1);
+    outgoing.get(edge.from)?.push(edge.to);
+
+    const fromLayer = layerIndex.get(fromNode.layer) ?? 0;
+    const toLayer = layerIndex.get(toNode.layer) ?? 0;
+    const distance = toLayer - fromLayer;
+
+    if (distance < 0) {
+      diagnostics.push({
+        level: "warn",
+        code: "back-edge",
+        message: `Edge ${edge.from} -> ${edge.to} points backward across layers.`,
+        edge,
+      });
+    } else if (distance > 2) {
+      diagnostics.push({
+        level: "warn",
+        code: "long-edge",
+        message: `Edge ${edge.from} -> ${edge.to} skips ${distance - 1} layers.`,
+        edge,
+        count: distance,
+      });
+    }
+  }
+
+  const fanInWarningAt = options.fanInWarningAt ?? 5;
+  for (const [nodeId, count] of incoming) {
+    if (count >= fanInWarningAt) {
+      diagnostics.push({
+        level: "warn",
+        code: "fan-in",
+        message: `${nodeId} has ${count} incoming edges; consider grouped sources or bundled edges.`,
+        nodeId,
+        count,
+      });
+    }
+  }
+
+  for (const cycle of findCycles(input.nodes.map((node) => node.id), outgoing)) {
+    diagnostics.push({
+      level: "warn",
+      code: "cycle",
+      message: `Cycle detected: ${cycle.join(" -> ")}.`,
+      nodeId: cycle[0],
+      count: cycle.length,
+    });
+  }
+
+  return diagnostics;
 }
 
 export type SvgRenderOptions = {
@@ -161,6 +277,56 @@ function stableSortByWeight(nodes: GraphNode[]): GraphNode[] {
       return weight === 0 ? left.index - right.index : weight;
     })
     .map((item) => item.node);
+}
+
+function findCycles(nodeIds: string[], outgoing: Map<string, string[]>): string[][] {
+  const cycles: string[][] = [];
+  const visited = new Set<string>();
+  const active = new Set<string>();
+  const path: string[] = [];
+  const seenCycles = new Set<string>();
+
+  function visit(nodeId: string) {
+    if (active.has(nodeId)) {
+      const start = path.indexOf(nodeId);
+      if (start >= 0) {
+        const cycle = [...path.slice(start), nodeId];
+        const key = normalizeCycle(cycle);
+        if (!seenCycles.has(key)) {
+          seenCycles.add(key);
+          cycles.push(cycle);
+        }
+      }
+      return;
+    }
+
+    if (visited.has(nodeId)) {
+      return;
+    }
+
+    visited.add(nodeId);
+    active.add(nodeId);
+    path.push(nodeId);
+
+    for (const next of outgoing.get(nodeId) ?? []) {
+      visit(next);
+    }
+
+    path.pop();
+    active.delete(nodeId);
+  }
+
+  for (const nodeId of nodeIds) {
+    visit(nodeId);
+  }
+
+  return cycles;
+}
+
+function normalizeCycle(cycle: string[]): string {
+  const closedCycle = cycle[0] === cycle.at(-1) ? cycle.slice(0, -1) : cycle;
+  const rotations = closedCycle.map((_, index) => [...closedCycle.slice(index), ...closedCycle.slice(0, index)].join(">"));
+  return rotations.sort()[0] ?? closedCycle.join(">");
 }
 
 function escapeText(value: string): string {

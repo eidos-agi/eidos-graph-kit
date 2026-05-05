@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Eidos Graph Kit Review</title>
+  <style>
+    :root { color-scheme: light; --bg:#f7f8f5; --ink:#17201b; --muted:#66736b; --line:#d9dfd7; --green:#1f7a4d; --panel:#fff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+    h1 { font-size: 24px; margin: 0 0 4px; }
+    h2 { font-size: 18px; margin: 0; }
+    p { color: var(--muted); margin: 0; }
+    .tabs { display: flex; gap: 6px; margin: 18px 0; overflow-x: auto; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; color: var(--ink); cursor: pointer; font: inherit; padding: 8px 10px; white-space: nowrap; }
+    button.active { background: #dde6dc; border-color: #c5d2c4; font-weight: 700; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .panel header { align-items: start; display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+    dl { display: flex; gap: 8px; margin: 0; }
+    dl div { background: var(--panel); border: 1px solid var(--line); min-width: 76px; padding: 8px; }
+    dt { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    dd { font-size: 20px; font-weight: 800; margin: 0; }
+    .graph-frame { background: var(--panel); border: 1px solid var(--line); overflow: auto; padding: 12px; }
+    svg { display: block; min-width: 720px; width: 100%; }
+    [class*="-edge"] { fill: none; stroke: var(--green); stroke-linecap: round; stroke-width: 2.5; }
+    [class*="-arrowhead"] { fill: var(--green); }
+    [class*="-node"] rect { fill: #fff; stroke: var(--line); stroke-width: 1; }
+    [class*="-source"] rect { stroke: #6a9f45; stroke-width: 2; }
+    [class*="-runtime"] rect { stroke: #0f603b; stroke-width: 2; }
+    [class*="-warehouse"] rect { stroke: #1f7a4d; stroke-width: 2; }
+    [class*="-transform"] rect { stroke: #64748b; stroke-width: 2; }
+    [class*="-publish"] rect { stroke: #a76011; stroke-width: 2; }
+    [class*="-app"] rect { stroke: #155e75; stroke-width: 2; }
+    [class*="-title"] { dominant-baseline: middle; fill: var(--ink); font-size: 13px; font-weight: 800; text-anchor: middle; }
+    [class*="-subtitle"] { fill: var(--muted); font-size: 11px; text-anchor: middle; }
+    [class*="-kind"] { fill: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-anchor: middle; text-transform: uppercase; }
+    .diagnostics { display: grid; gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; }
+    .diagnostics li { background: #fff; border: 1px solid var(--line); color: var(--muted); padding: 8px 10px; }
+    .diagnostics li[data-level="error"] { border-color: #efb4a8; color: #7f1d1d; }
+    .diagnostics b { color: var(--ink); display: inline-block; margin-right: 6px; }
+    pre { background: #fff; border: 1px solid var(--line); overflow: auto; padding: 10px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Eidos Graph Kit Review</h1>
+    <p>Five tabs using the real library output. Use this to judge what is broken before adding features.</p>
+    <nav class="tabs"><button class="active" data-target="daemon">Data Daemon</button><button class="" data-target="hub">Hub Spokes</button><button class="" data-target="diamond">Diamond</button><button class="" data-target="crowded">Crowded</button><button class="" data-target="bad">Bad Input</button></nav>
+    
+    <section class="panel active" id="daemon" data-dropped="0">
+      <header>
+        <div>
+          <p>Real-ish Greenmark flow: many sources, metadata side path, publish to QA and Cerebro.</p>
+          <h2>Data Daemon</h2>
+        </div>
+        <dl>
+          <div><dt>Nodes</dt><dd>12</dd></div>
+          <div><dt>Edges</dt><dd>12</dd></div>
+          <div><dt>Dropped</dt><dd>0</dd></div>
+          <div><dt>Warnings</dt><dd>1</dd></div>
+        </dl>
+      </header>
+      <div class="graph-frame"><svg viewBox="0 0 1120 380" xmlns="http://www.w3.org/2000/svg"><defs><marker id="egk-daemon-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" class="egk-daemon-arrowhead" /></marker></defs><g class="egk-daemon-edges" marker-end="url(#egk-daemon-arrowhead)"><path class="egk-daemon-edge" d="M 70 58 C 132 58, 132 190, 193 190" /><path class="egk-daemon-edge" d="M 70 190 C 132 190, 132 190, 193 190" /><path class="egk-daemon-edge" d="M 70 322 C 132 322, 132 190, 193 190" /><path class="egk-daemon-edge" d="M 193 190 C 254 190, 254 190, 315 190" /><path class="egk-daemon-edge" d="M 193 190 C 316 190, 316 190, 438 190" /><path class="egk-daemon-edge" d="M 438 190 C 499 190, 499 190, 560 190" /><path class="egk-daemon-edge" d="M 560 190 C 622 190, 622 190, 683 190" /><path class="egk-daemon-edge" d="M 683 190 C 744 190, 744 190, 805 190" /><path class="egk-daemon-edge" d="M 805 190 C 867 190, 867 190, 928 190" /><path class="egk-daemon-edge" d="M 928 190 C 989 190, 989 58, 1050 58" /><path class="egk-daemon-edge" d="M 315 190 C 683 190, 683 322, 1050 322" /><path class="egk-daemon-edge" d="M 805 190 C 928 190, 928 322, 1050 322" /></g><g class="egk-daemon-nodes"><g class="egk-daemon-node egk-daemon-source"><rect x="4" y="20" width="132" height="76" rx="7" /><text x="70" y="36" class="egk-daemon-kind">source</text><text x="70" y="56" class="egk-daemon-title">Fleetio</text><text x="70" y="74" class="egk-daemon-subtitle">fleet source</text></g><g class="egk-daemon-node egk-daemon-source"><rect x="4" y="152" width="132" height="76" rx="7" /><text x="70" y="168" class="egk-daemon-kind">source</text><text x="70" y="188" class="egk-daemon-title">Sage</text><text x="70" y="206" class="egk-daemon-subtitle">finance source</text></g><g class="egk-daemon-node egk-daemon-source"><rect x="4" y="284" width="132" height="76" rx="7" /><text x="70" y="300" class="egk-daemon-kind">source</text><text x="70" y="320" class="egk-daemon-title">HubSpot</text><text x="70" y="338" class="egk-daemon-subtitle">sales source</text></g><g class="egk-daemon-node egk-daemon-runtime"><rect x="127" y="152" width="132" height="76" rx="7" /><text x="193" y="168" class="egk-daemon-kind">runtime</text><text x="193" y="188" class="egk-daemon-title">data-daemon-v5</text><text x="193" y="206" class="egk-daemon-subtitle">Dagster runtime</text></g><g class="egk-daemon-node egk-daemon-warehouse"><rect x="249" y="152" width="132" height="76" rx="7" /><text x="315" y="168" class="egk-daemon-kind">warehouse</text><text x="315" y="188" class="egk-daemon-title">ops-postgres</text><text x="315" y="206" class="egk-daemon-subtitle">run metadata</text></g><g class="egk-daemon-node egk-daemon-warehouse"><rect x="372" y="152" width="132" height="76" rx="7" /><text x="438" y="168" class="egk-daemon-kind">warehouse</text><text x="438" y="188" class="egk-daemon-title">bronze</text><text x="438" y="206" class="egk-daemon-subtitle">raw dlt loads</text></g><g class="egk-daemon-node egk-daemon-transform"><rect x="494" y="152" width="132" height="76" rx="7" /><text x="560" y="168" class="egk-daemon-kind">transform</text><text x="560" y="188" class="egk-daemon-title">dbt</text><text x="560" y="206" class="egk-daemon-subtitle">transforms</text></g><g class="egk-daemon-node egk-daemon-warehouse"><rect x="617" y="152" width="132" height="76" rx="7" /><text x="683" y="168" class="egk-daemon-kind">warehouse</text><text x="683" y="188" class="egk-daemon-title">silver</text><text x="683" y="206" class="egk-daemon-subtitle">clean models</text></g><g class="egk-daemon-node egk-daemon-publish"><rect x="739" y="152" width="132" height="76" rx="7" /><text x="805" y="168" class="egk-daemon-kind">publish</text><text x="805" y="188" class="egk-daemon-title">publish</text><text x="805" y="206" class="egk-daemon-subtitle">scorecard asset</text></g><g class="egk-daemon-node egk-daemon-warehouse"><rect x="862" y="152" width="132" height="76" rx="7" /><text x="928" y="168" class="egk-daemon-kind">warehouse</text><text x="928" y="188" class="egk-daemon-title">gold</text><text x="928" y="206" class="egk-daemon-subtitle">Supabase</text></g><g class="egk-daemon-node egk-daemon-app"><rect x="984" y="20" width="132" height="76" rx="7" /><text x="1050" y="36" class="egk-daemon-kind">app</text><text x="1050" y="56" class="egk-daemon-title">Cerebro</text><text x="1050" y="74" class="egk-daemon-subtitle">business app</text></g><g class="egk-daemon-node egk-daemon-app"><rect x="984" y="284" width="132" height="76" rx="7" /><text x="1050" y="300" class="egk-daemon-kind">app</text><text x="1050" y="320" class="egk-daemon-title">QA</text><text x="1050" y="338" class="egk-daemon-subtitle">operator proof</text></g></g></svg></div>
+      <ul class="diagnostics"><li data-level="warn"><b>long-edge</b> Edge ops -&gt; qa skips 5 layers.</li></ul>
+      
+    </section>
+  
+    <section class="panel " id="hub" data-dropped="0">
+      <header>
+        <div>
+          <p>Basic central app with satellites. This should be graceful; if not, the library is too primitive.</p>
+          <h2>Hub Spokes</h2>
+        </div>
+        <dl>
+          <div><dt>Nodes</dt><dd>5</dd></div>
+          <div><dt>Edges</dt><dd>4</dd></div>
+          <div><dt>Dropped</dt><dd>0</dd></div>
+          <div><dt>Warnings</dt><dd>0</dd></div>
+        </dl>
+      </header>
+      <div class="graph-frame"><svg viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg"><defs><marker id="egk-hub-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" class="egk-hub-arrowhead" /></marker></defs><g class="egk-hub-edges" marker-end="url(#egk-hub-arrowhead)"><path class="egk-hub-edge" d="M 70 170 C 450 170, 450 58, 830 58" /><path class="egk-hub-edge" d="M 70 170 C 450 170, 450 133, 830 133" /><path class="egk-hub-edge" d="M 70 170 C 450 170, 450 207, 830 207" /><path class="egk-hub-edge" d="M 70 170 C 450 170, 450 282, 830 282" /></g><g class="egk-hub-nodes"><g class="egk-hub-node egk-hub-app"><rect x="4" y="132" width="132" height="76" rx="7" /><text x="70" y="148" class="egk-hub-kind">app</text><text x="70" y="168" class="egk-hub-title">Cerebro</text><text x="70" y="186" class="egk-hub-subtitle">central hub</text></g><g class="egk-hub-node egk-hub-app"><rect x="764" y="20" width="132" height="76" rx="7" /><text x="830" y="36" class="egk-hub-kind">app</text><text x="830" y="56" class="egk-hub-title">QA</text><text x="830" y="74" class="egk-hub-subtitle">operator site</text></g><g class="egk-hub-node egk-hub-service"><rect x="764" y="95" width="132" height="76" rx="7" /><text x="830" y="111" class="egk-hub-kind">service</text><text x="830" y="131" class="egk-hub-title">MCP</text><text x="830" y="149" class="egk-hub-subtitle">AI access</text></g><g class="egk-hub-node egk-hub-warehouse"><rect x="764" y="169" width="132" height="76" rx="7" /><text x="830" y="185" class="egk-hub-kind">warehouse</text><text x="830" y="205" class="egk-hub-title">Supabase</text><text x="830" y="223" class="egk-hub-subtitle">auth + data</text></g><g class="egk-hub-node egk-hub-runtime"><rect x="764" y="244" width="132" height="76" rx="7" /><text x="830" y="260" class="egk-hub-kind">runtime</text><text x="830" y="280" class="egk-hub-title">Railway</text><text x="830" y="298" class="egk-hub-subtitle">runtime</text></g></g></svg></div>
+      
+      
+    </section>
+  
+    <section class="panel " id="diamond" data-dropped="0">
+      <header>
+        <div>
+          <p>Split, parallel work, merge. Edges should not feel like spaghetti.</p>
+          <h2>Diamond</h2>
+        </div>
+        <dl>
+          <div><dt>Nodes</dt><dd>6</dd></div>
+          <div><dt>Edges</dt><dd>7</dd></div>
+          <div><dt>Dropped</dt><dd>0</dd></div>
+          <div><dt>Warnings</dt><dd>0</dd></div>
+        </dl>
+      </header>
+      <div class="graph-frame"><svg viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg"><defs><marker id="egk-diamond-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" class="egk-diamond-arrowhead" /></marker></defs><g class="egk-diamond-edges" marker-end="url(#egk-diamond-arrowhead)"><path class="egk-diamond-edge" d="M 70 170 C 197 170, 197 58, 323 58" /><path class="egk-diamond-edge" d="M 70 170 C 197 170, 197 170, 323 170" /><path class="egk-diamond-edge" d="M 70 170 C 197 170, 197 282, 323 282" /><path class="egk-diamond-edge" d="M 323 58 C 450 58, 450 170, 577 170" /><path class="egk-diamond-edge" d="M 323 170 C 450 170, 450 170, 577 170" /><path class="egk-diamond-edge" d="M 323 282 C 450 282, 450 170, 577 170" /><path class="egk-diamond-edge" d="M 577 170 C 704 170, 704 170, 830 170" /></g><g class="egk-diamond-nodes"><g class="egk-diamond-node egk-diamond-source"><rect x="4" y="132" width="132" height="76" rx="7" /><text x="70" y="148" class="egk-diamond-kind">source</text><text x="70" y="168" class="egk-diamond-title">Input</text><text x="70" y="186" class="egk-diamond-subtitle">event</text></g><g class="egk-diamond-node egk-diamond-transform"><rect x="257" y="20" width="132" height="76" rx="7" /><text x="323" y="36" class="egk-diamond-kind">transform</text><text x="323" y="56" class="egk-diamond-title">Validate</text><text x="323" y="74" class="egk-diamond-subtitle">checks</text></g><g class="egk-diamond-node egk-diamond-transform"><rect x="257" y="132" width="132" height="76" rx="7" /><text x="323" y="148" class="egk-diamond-kind">transform</text><text x="323" y="168" class="egk-diamond-title">Enrich</text><text x="323" y="186" class="egk-diamond-subtitle">metadata</text></g><g class="egk-diamond-node egk-diamond-transform"><rect x="257" y="244" width="132" height="76" rx="7" /><text x="323" y="260" class="egk-diamond-kind">transform</text><text x="323" y="280" class="egk-diamond-title">Score</text><text x="323" y="298" class="egk-diamond-subtitle">rules</text></g><g class="egk-diamond-node egk-diamond-publish"><rect x="511" y="132" width="132" height="76" rx="7" /><text x="577" y="148" class="egk-diamond-kind">publish</text><text x="577" y="168" class="egk-diamond-title">Merge</text><text x="577" y="186" class="egk-diamond-subtitle">record</text></g><g class="egk-diamond-node egk-diamond-warehouse"><rect x="764" y="132" width="132" height="76" rx="7" /><text x="830" y="148" class="egk-diamond-kind">warehouse</text><text x="830" y="168" class="egk-diamond-title">Output</text><text x="830" y="186" class="egk-diamond-subtitle">table</text></g></g></svg></div>
+      
+      
+    </section>
+  
+    <section class="panel " id="crowded" data-dropped="0">
+      <header>
+        <div>
+          <p>Lots of sources into one runtime. This exposes text collisions and edge bundling problems.</p>
+          <h2>Crowded</h2>
+        </div>
+        <dl>
+          <div><dt>Nodes</dt><dd>10</dd></div>
+          <div><dt>Edges</dt><dd>9</dd></div>
+          <div><dt>Dropped</dt><dd>0</dd></div>
+          <div><dt>Warnings</dt><dd>1</dd></div>
+        </dl>
+      </header>
+      <div class="graph-frame"><svg viewBox="0 0 900 560" xmlns="http://www.w3.org/2000/svg"><defs><marker id="egk-crowded-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" class="egk-crowded-arrowhead" /></marker></defs><g class="egk-crowded-edges" marker-end="url(#egk-crowded-arrowhead)"><path class="egk-crowded-edge" d="M 70 58 C 260 58, 260 280, 450 280" /><path class="egk-crowded-edge" d="M 70 121 C 260 121, 260 280, 450 280" /><path class="egk-crowded-edge" d="M 70 185 C 260 185, 260 280, 450 280" /><path class="egk-crowded-edge" d="M 70 248 C 260 248, 260 280, 450 280" /><path class="egk-crowded-edge" d="M 70 312 C 260 312, 260 280, 450 280" /><path class="egk-crowded-edge" d="M 70 375 C 260 375, 260 280, 450 280" /><path class="egk-crowded-edge" d="M 70 439 C 260 439, 260 280, 450 280" /><path class="egk-crowded-edge" d="M 70 502 C 260 502, 260 280, 450 280" /><path class="egk-crowded-edge" d="M 450 280 C 640 280, 640 280, 830 280" /></g><g class="egk-crowded-nodes"><g class="egk-crowded-node egk-crowded-source"><rect x="4" y="20" width="132" height="76" rx="7" /><text x="70" y="36" class="egk-crowded-kind">source</text><text x="70" y="56" class="egk-crowded-title">HubSpot</text><text x="70" y="74" class="egk-crowded-subtitle">source</text></g><g class="egk-crowded-node egk-crowded-source"><rect x="4" y="83" width="132" height="76" rx="7" /><text x="70" y="99" class="egk-crowded-kind">source</text><text x="70" y="119" class="egk-crowded-title">Sage</text><text x="70" y="137" class="egk-crowded-subtitle">source</text></g><g class="egk-crowded-node egk-crowded-source"><rect x="4" y="147" width="132" height="76" rx="7" /><text x="70" y="163" class="egk-crowded-kind">source</text><text x="70" y="183" class="egk-crowded-title">Fleetio</text><text x="70" y="201" class="egk-crowded-subtitle">source</text></g><g class="egk-crowded-node egk-crowded-source"><rect x="4" y="210" width="132" height="76" rx="7" /><text x="70" y="226" class="egk-crowded-kind">source</text><text x="70" y="246" class="egk-crowded-title">Navusoft</text><text x="70" y="264" class="egk-crowded-subtitle">source</text></g><g class="egk-crowded-node egk-crowded-source"><rect x="4" y="274" width="132" height="76" rx="7" /><text x="70" y="290" class="egk-crowded-kind">source</text><text x="70" y="310" class="egk-crowded-title">Paylocity</text><text x="70" y="328" class="egk-crowded-subtitle">source</text></g><g class="egk-crowded-node egk-crowded-source"><rect x="4" y="337" width="132" height="76" rx="7" /><text x="70" y="353" class="egk-crowded-kind">source</text><text x="70" y="373" class="egk-crowded-title">Samba</text><text x="70" y="391" class="egk-crowded-subtitle">source</text></g><g class="egk-crowded-node egk-crowded-source"><rect x="4" y="401" width="132" height="76" rx="7" /><text x="70" y="417" class="egk-crowded-kind">source</text><text x="70" y="437" class="egk-crowded-title">WAM</text><text x="70" y="455" class="egk-crowded-subtitle">source</text></g><g class="egk-crowded-node egk-crowded-source"><rect x="4" y="464" width="132" height="76" rx="7" /><text x="70" y="480" class="egk-crowded-kind">source</text><text x="70" y="500" class="egk-crowded-title">3rd Eye</text><text x="70" y="518" class="egk-crowded-subtitle">source</text></g><g class="egk-crowded-node egk-crowded-runtime"><rect x="384" y="242" width="132" height="76" rx="7" /><text x="450" y="258" class="egk-crowded-kind">runtime</text><text x="450" y="278" class="egk-crowded-title">Runtime</text><text x="450" y="296" class="egk-crowded-subtitle">collector</text></g><g class="egk-crowded-node egk-crowded-warehouse"><rect x="764" y="242" width="132" height="76" rx="7" /><text x="830" y="258" class="egk-crowded-kind">warehouse</text><text x="830" y="278" class="egk-crowded-title">Warehouse</text><text x="830" y="296" class="egk-crowded-subtitle">bronze</text></g></g></svg></div>
+      <ul class="diagnostics"><li data-level="warn"><b>fan-in</b> runtime has 8 incoming edges; consider grouped sources or bundled edges.</li></ul>
+      
+    </section>
+  
+    <section class="panel " id="bad" data-dropped="1">
+      <header>
+        <div>
+          <p>Cycle plus missing edge target. Good libraries expose this clearly instead of silently lying.</p>
+          <h2>Bad Input</h2>
+        </div>
+        <dl>
+          <div><dt>Nodes</dt><dd>3</dd></div>
+          <div><dt>Edges</dt><dd>3</dd></div>
+          <div><dt>Dropped</dt><dd>1</dd></div>
+          <div><dt>Warnings</dt><dd>3</dd></div>
+        </dl>
+      </header>
+      <div class="graph-frame"><svg viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg"><defs><marker id="egk-bad-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" class="egk-bad-arrowhead" /></marker></defs><g class="egk-bad-edges" marker-end="url(#egk-bad-arrowhead)"><path class="egk-bad-edge" d="M 70 150 C 225 150, 225 150, 380 150" /><path class="egk-bad-edge" d="M 380 150 C 535 150, 535 150, 690 150" /><path class="egk-bad-edge" d="M 690 150 C 380 150, 380 150, 70 150" /></g><g class="egk-bad-nodes"><g class="egk-bad-node egk-bad-note"><rect x="4" y="112" width="132" height="76" rx="7" /><text x="70" y="128" class="egk-bad-kind">note</text><text x="70" y="148" class="egk-bad-title">A</text><text x="70" y="166" class="egk-bad-subtitle">starts</text></g><g class="egk-bad-node egk-bad-note"><rect x="314" y="112" width="132" height="76" rx="7" /><text x="380" y="128" class="egk-bad-kind">note</text><text x="380" y="148" class="egk-bad-title">B</text><text x="380" y="166" class="egk-bad-subtitle">cycles</text></g><g class="egk-bad-node egk-bad-note"><rect x="624" y="112" width="132" height="76" rx="7" /><text x="690" y="128" class="egk-bad-kind">note</text><text x="690" y="148" class="egk-bad-title">C</text><text x="690" y="166" class="egk-bad-subtitle">returns</text></g></g></svg></div>
+      <ul class="diagnostics"><li data-level="warn"><b>back-edge</b> Edge c -&gt; a points backward across layers.</li><li data-level="error"><b>missing-node</b> Edge c -&gt; missing references missing node missing.</li><li data-level="warn"><b>cycle</b> Cycle detected: a -&gt; b -&gt; c -&gt; a.</li></ul>
+      <pre>[
+  {
+    "from": "c",
+    "to": "missing"
+  }
+]</pre>
+    </section>
+  
+  </main>
+  <script>
+    const buttons = [...document.querySelectorAll("button[data-target]")];
+    const panels = [...document.querySelectorAll(".panel")];
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        buttons.forEach((item) => item.classList.toggle("active", item === button));
+        panels.forEach((panel) => panel.classList.toggle("active", panel.id === button.dataset.target));
+      });
+    }
+  </script>
+</body>
+</html>

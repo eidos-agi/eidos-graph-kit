@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { edgePath, layeredLayout, renderSvg, type GraphInput } from "../src/index.js";
+import { analyzeGraph, edgePath, layeredLayout, renderSvg, type GraphInput } from "../src/index.js";
 
 const graph: GraphInput = {
   nodes: [
@@ -24,6 +24,7 @@ test("layeredLayout positions nodes and keeps valid edges", () => {
   assert.equal(layout.nodes.length, 4);
   assert.equal(layout.edges.length, 3);
   assert.equal(layout.droppedEdges.length, 1);
+  assert.equal(layout.diagnostics.some((item) => item.code === "missing-node"), true);
   assert.deepEqual(layout.layers, ["one", "two", "three"]);
   assert.equal(layout.nodes.find((node) => node.id === "a")?.x, 70);
   assert.equal(layout.nodes.find((node) => node.id === "d")?.x, 930);
@@ -63,4 +64,33 @@ test("svg renderer escapes text", () => {
   assert.doesNotMatch(svg, /<script>/);
   assert.match(svg, /&lt;script&gt;/);
   assert.match(svg, /A &amp; B/);
+});
+
+test("analyzeGraph reports cycles, back edges, long edges, and fan-in", () => {
+  const diagnostics = analyzeGraph(
+    {
+      nodes: [
+        { id: "a", title: "A", layer: "one" },
+        { id: "b", title: "B", layer: "two" },
+        { id: "c", title: "C", layer: "three" },
+        { id: "d", title: "D", layer: "four" },
+        { id: "e", title: "E", layer: "one" },
+        { id: "f", title: "F", layer: "one" },
+      ],
+      edges: [
+        { from: "a", to: "b" },
+        { from: "b", to: "c" },
+        { from: "c", to: "a" },
+        { from: "a", to: "d" },
+        { from: "e", to: "b" },
+        { from: "f", to: "b" },
+      ],
+    },
+    { layers: ["one", "two", "three", "four"], fanInWarningAt: 3 },
+  );
+
+  assert.equal(diagnostics.some((item) => item.code === "cycle"), true);
+  assert.equal(diagnostics.some((item) => item.code === "back-edge"), true);
+  assert.equal(diagnostics.some((item) => item.code === "long-edge"), true);
+  assert.equal(diagnostics.some((item) => item.code === "fan-in"), true);
 });

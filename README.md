@@ -40,6 +40,24 @@ The guard checks:
 
 If we ever need to cross one of those boundaries, it should be a conscious versioned decision, not dependency drift.
 
+## Review Harness
+
+Build the package and generate the local review page:
+
+```sh
+npm run build
+node scripts/build-review-page.mjs
+python3 -m http.server 4191
+```
+
+Then open:
+
+```text
+http://localhost:4191/demos/graph-kit-review.html
+```
+
+The page has five tabs that exercise the real renderer: Data Daemon, Hub Spokes, Diamond, Crowded, and Bad Input. Keep this page intentionally blunt. It should expose layout failures, dropped edges, cycles, back-edges, long jumps, and fan-in pressure before we ship the kit into another app.
+
 ## Use
 
 ```ts
@@ -62,10 +80,11 @@ const svg = renderSvg(layout);
 
 ## Current Layout Algorithm
 
-`layeredLayout` groups nodes by their declared `layer`, positions layers left-to-right, and spreads nodes within each layer top-to-bottom. Edges resolve to positioned node pairs and can be rendered as cubic paths.
+`layeredLayout` groups nodes by their declared `layer`, positions layers left-to-right, and spreads nodes within each layer top-to-bottom. Edges resolve to positioned node pairs and can be rendered as cubic paths. Layouts also include diagnostics from `analyzeGraph` so callers can surface missing nodes, cycles, back-edges, long jumps, and crowded fan-in.
 
 This is deliberately simple. The next useful algorithms are:
 
+- hub/spoke layout for central systems with satellites
 - crossing minimization inside each layer
 - edge bundling for repeated source-to-runtime paths
 - automatic layer inference from a DAG
