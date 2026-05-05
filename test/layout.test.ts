@@ -80,6 +80,20 @@ test("renderSvg can keep direct curves", () => {
   assert.match(svg, / C /);
 });
 
+test("renderSvg draws optional node corner icons", () => {
+  const layout = layoutGraph({
+    nodes: [
+      { id: "with-icon", title: "With", layer: "one", iconDataUrl: "data:image/svg+xml;base64,PHN2Zy8+" },
+      { id: "without-icon", title: "Without", layer: "two" },
+    ],
+    edges: [{ from: "with-icon", to: "without-icon" }],
+  });
+  const svg = renderSvg(layout);
+
+  assert.match(svg, /data:image\/svg\+xml;base64/);
+  assert.equal((svg.match(/<image /g) ?? []).length, 1);
+});
+
 test("renderSvg draws labeled sections with corner icons", () => {
   const layout = layoutGraph({
     sections: [{ id: "railway", title: "Railway", iconDataUrl: "data:image/svg+xml;base64,PHN2Zy8+" }],

@@ -13,6 +13,7 @@ export type GraphNode = {
   id: string;
   title: string;
   subtitle?: string;
+  iconDataUrl?: string;
   kind?: GraphNodeKind;
   layer: string;
   section?: string;
@@ -342,7 +343,7 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
   const sections = layout.sections
     .map((section) => {
       const icon = section.iconDataUrl
-        ? `<image href="${escapeAttr(section.iconDataUrl)}" x="${section.x + section.width - 30}" y="${section.y + 10}" width="18" height="18" />`
+        ? `<image href="${escapeAttr(section.iconDataUrl)}" xlink:href="${escapeAttr(section.iconDataUrl)}" x="${section.x + section.width - 30}" y="${section.y + 10}" width="18" height="18" />`
         : "";
 
       return [
@@ -364,10 +365,14 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
       const y = node.y - nodeHeight / 2;
       const subtitle = node.subtitle ? `<text x="${node.x}" y="${node.y + 16}" class="${prefix}-subtitle">${escapeText(node.subtitle)}</text>` : "";
       const label = showLabels && node.kind ? `<text x="${node.x}" y="${node.y - 22}" class="${prefix}-kind">${escapeText(node.kind)}</text>` : "";
+      const icon = node.iconDataUrl
+        ? `<image href="${escapeAttr(node.iconDataUrl)}" xlink:href="${escapeAttr(node.iconDataUrl)}" x="${x + nodeWidth - 24}" y="${y + 8}" width="16" height="16" />`
+        : "";
 
       return [
         `<g class="${prefix}-node ${prefix}-${escapeAttr(node.kind ?? "node")}">`,
         `<rect x="${x}" y="${y}" width="${nodeWidth}" height="${nodeHeight}" rx="7" />`,
+        icon,
         label,
         `<text x="${node.x}" y="${node.y - 2}" class="${prefix}-title">${escapeText(node.title)}</text>`,
         subtitle,
@@ -377,7 +382,7 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
     .join("");
 
   return [
-    `<svg viewBox="0 0 ${layout.width} ${layout.height}" xmlns="http://www.w3.org/2000/svg">`,
+    `<svg viewBox="0 0 ${layout.width} ${layout.height}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">`,
     "<defs>",
     `<marker id="${prefix}-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">`,
     `<polygon points="0 0, 10 3.5, 0 7" class="${prefix}-arrowhead" />`,
