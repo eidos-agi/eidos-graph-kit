@@ -61,30 +61,38 @@ The page has five tabs that exercise the real renderer: Data Daemon, Hub Spokes,
 ## Use
 
 ```ts
-import { layeredLayout, renderSvg } from "@eidos-agi/graph-kit";
+import { layoutGraph, renderSvg } from "@eidos-agi/graph-kit";
 
-const layout = layeredLayout({
-  nodes: [
-    { id: "source", title: "Source", layer: "input" },
-    { id: "runtime", title: "Runtime", layer: "work" },
-    { id: "output", title: "Output", layer: "serve" }
-  ],
-  edges: [
-    { from: "source", to: "runtime" },
-    { from: "runtime", to: "output" }
-  ]
-});
+const layout = layoutGraph(
+  {
+    nodes: [
+      { id: "source", title: "Source", layer: "input" },
+      { id: "runtime", title: "Runtime", layer: "work" },
+      { id: "output", title: "Output", layer: "serve" }
+    ],
+    edges: [
+      { from: "source", to: "runtime" },
+      { from: "runtime", to: "output" }
+    ]
+  },
+  { mode: "pipeline" }
+);
 
 const svg = renderSvg(layout);
 ```
 
-## Current Layout Algorithm
+## Current Layout Algorithms
 
-`layeredLayout` groups nodes by their declared `layer`, positions layers left-to-right, and spreads nodes within each layer top-to-bottom. Edges resolve to positioned node pairs and can be rendered as cubic paths. Layouts also include diagnostics from `analyzeGraph` so callers can surface missing nodes, cycles, back-edges, long jumps, and crowded fan-in.
+`layoutGraph` currently supports three deterministic modes:
+
+- `pipeline`: left-to-right declared layers for ETL and data-flow maps.
+- `hubSpoke`: one central node with satellites arranged around it.
+- `fanIn`: many sources arranged into two input columns feeding one runtime or collector.
+
+`layeredLayout` remains available as the compatibility entrypoint for pipeline-style graphs. Edges resolve to positioned node pairs and can be rendered as cubic paths. Layouts also include diagnostics from `analyzeGraph` so callers can surface missing nodes, cycles, back-edges, long jumps, and crowded fan-in.
 
 This is deliberately simple. The next useful algorithms are:
 
-- hub/spoke layout for central systems with satellites
 - crossing minimization inside each layer
 - edge bundling for repeated source-to-runtime paths
 - automatic layer inference from a DAG

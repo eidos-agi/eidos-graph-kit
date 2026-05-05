@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { layeredLayout, renderSvg } from "../dist/src/index.js";
+import { layoutGraph, renderSvg } from "../dist/src/index.js";
 
 const cases = [
   {
@@ -36,7 +36,7 @@ const cases = [
         { from: "publish", to: "qa" },
       ],
     },
-    options: { width: 1120, height: 380 },
+    options: { mode: "pipeline", width: 1120, height: 380 },
   },
   {
     id: "hub",
@@ -57,7 +57,7 @@ const cases = [
         { from: "hub", to: "railway" },
       ],
     },
-    options: { width: 900, height: 340 },
+    options: { mode: "hubSpoke", hubId: "hub", width: 900, height: 380 },
   },
   {
     id: "diamond",
@@ -82,7 +82,7 @@ const cases = [
         { from: "merge", to: "out" },
       ],
     },
-    options: { width: 900, height: 340 },
+    options: { mode: "pipeline", width: 900, height: 340 },
   },
   {
     id: "crowded",
@@ -105,7 +105,7 @@ const cases = [
         { from: "runtime", to: "warehouse" },
       ],
     },
-    options: { width: 900, height: 560 },
+    options: { mode: "fanIn", width: 900, height: 520 },
   },
   {
     id: "bad",
@@ -124,14 +124,14 @@ const cases = [
         { from: "c", to: "missing" },
       ],
     },
-    options: { width: 760, height: 300 },
+    options: { mode: "pipeline", width: 760, height: 300 },
   },
 ];
 
 await mkdir(new URL("../demos", import.meta.url), { recursive: true });
 
 const panels = cases.map((item, index) => {
-  const layout = layeredLayout(item.graph, item.options);
+  const layout = layoutGraph(item.graph, item.options);
   const svg = renderSvg(layout, { showLabels: true, classPrefix: `egk-${item.id}` });
   return `
     <section class="panel ${index === 0 ? "active" : ""}" id="${item.id}" data-dropped="${layout.droppedEdges.length}">
@@ -145,6 +145,7 @@ const panels = cases.map((item, index) => {
           <div><dt>Edges</dt><dd>${layout.edges.length}</dd></div>
           <div><dt>Dropped</dt><dd>${layout.droppedEdges.length}</dd></div>
           <div><dt>Warnings</dt><dd>${layout.diagnostics.length}</dd></div>
+          <div><dt>Mode</dt><dd>${item.options.mode}</dd></div>
         </dl>
       </header>
       <div class="graph-frame">${svg}</div>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { analyzeGraph, edgePath, layeredLayout, renderSvg, type GraphInput } from "../src/index.js";
+import { analyzeGraph, edgePath, layeredLayout, layoutGraph, renderSvg, type GraphInput } from "../src/index.js";
 
 const graph: GraphInput = {
   nodes: [
@@ -93,4 +93,53 @@ test("analyzeGraph reports cycles, back edges, long edges, and fan-in", () => {
   assert.equal(diagnostics.some((item) => item.code === "back-edge"), true);
   assert.equal(diagnostics.some((item) => item.code === "long-edge"), true);
   assert.equal(diagnostics.some((item) => item.code === "fan-in"), true);
+});
+
+test("layoutGraph supports hub-spoke mode", () => {
+  const layout = layoutGraph(
+    {
+      nodes: [
+        { id: "hub", title: "Hub", layer: "hub" },
+        { id: "left", title: "Left", layer: "spoke" },
+        { id: "right", title: "Right", layer: "spoke" },
+      ],
+      edges: [
+        { from: "hub", to: "left" },
+        { from: "hub", to: "right" },
+      ],
+    },
+    { mode: "hubSpoke", hubId: "hub", width: 600, height: 300 },
+  );
+
+  assert.equal(layout.nodes.find((node) => node.id === "hub")?.x, 300);
+  assert.equal(layout.nodes.find((node) => node.id === "hub")?.y, 150);
+  assert.equal(layout.edges.length, 2);
+});
+
+test("layoutGraph supports fan-in mode", () => {
+  const layout = layoutGraph(
+    {
+      nodes: [
+        { id: "a", title: "A", layer: "source" },
+        { id: "b", title: "B", layer: "source" },
+        { id: "runtime", title: "Runtime", layer: "runtime" },
+        { id: "out", title: "Out", layer: "warehouse" },
+      ],
+      edges: [
+        { from: "a", to: "runtime" },
+        { from: "b", to: "runtime" },
+        { from: "runtime", to: "out" },
+      ],
+    },
+    { mode: "fanIn", width: 800, height: 360 },
+  );
+
+  const runtime = layout.nodes.find((node) => node.id === "runtime");
+  const a = layout.nodes.find((node) => node.id === "a");
+  const out = layout.nodes.find((node) => node.id === "out");
+
+  assert.equal(layout.edges.length, 3);
+  assert.ok(a && runtime && out);
+  assert.ok(a.x < runtime.x);
+  assert.ok(runtime.x < out.x);
 });

@@ -67,6 +67,8 @@ export type GraphLayout = {
   diagnostics: GraphDiagnostic[];
 };
 
+export type GraphLayoutMode = "pipeline" | "hubSpoke" | "fanIn";
+
 export type LayeredLayoutOptions = {
   width?: number;
   height?: number;
@@ -75,6 +77,23 @@ export type LayeredLayoutOptions = {
   layerOrder?: string[];
   fanInWarningAt?: number;
 };
+
+export type GraphLayoutOptions = LayeredLayoutOptions & {
+  mode?: GraphLayoutMode;
+  hubId?: string;
+};
+
+export function layoutGraph(input: GraphInput, options: GraphLayoutOptions = {}): GraphLayout {
+  if (options.mode === "hubSpoke") {
+    return hubSpokeLayout(input, options);
+  }
+
+  if (options.mode === "fanIn") {
+    return fanInLayout(input, options);
+  }
+
+  return layeredLayout(input, options);
+}
 
 export function layeredLayout(input: GraphInput, options: LayeredLayoutOptions = {}): GraphLayout {
   const width = options.width ?? 1000;
@@ -99,33 +118,84 @@ export function layeredLayout(input: GraphInput, options: LayeredLayoutOptions =
     };
   });
 
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  const edges: PositionedEdge[] = [];
-  const droppedEdges: GraphEdge[] = [];
+  return completeLayout(input, nodes, layers, width, height, options.fanInWarningAt);
+}
 
-  for (const edge of input.edges) {
-    const fromNode = byId.get(edge.from);
-    const toNode = byId.get(edge.to);
+function hubSpokeLayout(input: GraphInput, options: GraphLayoutOptions = {}): GraphLayout {
+  const width = options.width ?? 900;
+  const height = options.height ?? 420;
+  const marginX = options.marginX ?? 96;
+  const marginY = options.marginY ?? 70;
+  const hub =
+    input.nodes.find((node) => node.id === options.hubId) ??
+    input.nodes.find((node) => input.edges.some((edge) => edge.from === node.id)) ??
+    input.nodes[0];
 
-    if (!fromNode || !toNode) {
-      droppedEdges.push(edge);
-    } else {
-      edges.push({ ...edge, fromNode, toNode });
-    }
+  if (!hub) {
+    return completeLayout(input, [], [], width, height);
   }
 
-  return {
-    width,
-    height,
-    nodes,
-    edges,
-    layers,
-    droppedEdges,
-    diagnostics: analyzeGraph(input, {
-      layers,
-      fanInWarningAt: options.fanInWarningAt,
+  const spokes = stableSortByWeight(input.nodes.filter((node) => node.id !== hub.id));
+  const centerX = Math.round(width / 2);
+  const centerY = Math.round(height / 2);
+  const radiusX = Math.max(120, width / 2 - marginX);
+  const radiusY = Math.max(90, height / 2 - marginY);
+  const start = spokes.length <= 3 ? -110 : -150;
+  const spread = spokes.length <= 1 ? 0 : Math.min(300, 44 * (spokes.length - 1));
+
+  const nodes: PositionedNode[] = [
+    { ...hub, x: centerX, y: centerY },
+    ...spokes.map((node, index) => {
+      const angle = ((start + (spokes.length === 1 ? 0 : (spread * index) / (spokes.length - 1))) * Math.PI) / 180;
+      return {
+        ...node,
+        x: Math.round(centerX + Math.cos(angle) * radiusX),
+        y: Math.round(centerY + Math.sin(angle) * radiusY),
+      };
     }),
-  };
+  ];
+
+  return completeLayout(input, nodes, unique(input.nodes.map((node) => node.layer)), width, height);
+}
+
+function fanInLayout(input: GraphInput, options: GraphLayoutOptions = {}): GraphLayout {
+  const width = options.width ?? 900;
+  const height = options.height ?? 520;
+  const marginX = options.marginX ?? 88;
+  const marginY = options.marginY ?? 56;
+  const sink =
+    input.nodes
+      .map((node) => ({ node, count: input.edges.filter((edge) => edge.to === node.id).length }))
+      .sort((left, right) => right.count - left.count)[0]?.node ?? input.nodes[0];
+
+  if (!sink) {
+    return completeLayout(input, [], [], width, height);
+  }
+
+  const sourceIds = new Set(input.edges.filter((edge) => edge.to === sink.id).map((edge) => edge.from));
+  const sinkSources = stableSortByWeight(input.nodes.filter((node) => sourceIds.has(node.id)));
+  const rest = stableSortByWeight(input.nodes.filter((node) => node.id !== sink.id && !sourceIds.has(node.id)));
+  const sinkX = Math.round(width * 0.58);
+  const nodes: PositionedNode[] = [];
+  const sourceSplit = Math.ceil(sinkSources.length / 2);
+
+  for (const [index, node] of sinkSources.entries()) {
+    const column = index < sourceSplit ? 0 : 1;
+    const rank = column === 0 ? index : index - sourceSplit;
+    nodes.push({
+      ...node,
+      x: column === 0 ? marginX : Math.round(width * 0.27),
+      y: distribute(rank, column === 0 ? sourceSplit : sinkSources.length - sourceSplit, marginY, height - marginY),
+    });
+  }
+
+  nodes.push({ ...sink, x: sinkX, y: Math.round(height / 2) });
+
+  for (const [index, node] of rest.entries()) {
+    nodes.push({ ...node, x: width - marginX, y: distribute(index, rest.length, marginY, height - marginY) });
+  }
+
+  return completeLayout(input, nodes, unique(input.nodes.map((node) => node.layer)), width, height);
 }
 
 export type AnalyzeGraphOptions = {
@@ -155,7 +225,7 @@ export function analyzeGraph(input: GraphInput, options: AnalyzeGraphOptions = {
       diagnostics.push({
         level: "error",
         code: "missing-node",
-        message: `Edge ${edge.from} -> ${edge.to} references missing node ${missing}.`,
+        message: `${edge.from} -> ${edge.to} misses ${missing}.`,
         edge,
         nodeId: missing,
       });
@@ -173,14 +243,14 @@ export function analyzeGraph(input: GraphInput, options: AnalyzeGraphOptions = {
       diagnostics.push({
         level: "warn",
         code: "back-edge",
-        message: `Edge ${edge.from} -> ${edge.to} points backward across layers.`,
+        message: `${edge.from} -> ${edge.to} points backward.`,
         edge,
       });
     } else if (distance > 2) {
       diagnostics.push({
         level: "warn",
         code: "long-edge",
-        message: `Edge ${edge.from} -> ${edge.to} skips ${distance - 1} layers.`,
+        message: `${edge.from} -> ${edge.to} skips ${distance - 1} layers.`,
         edge,
         count: distance,
       });
@@ -193,7 +263,7 @@ export function analyzeGraph(input: GraphInput, options: AnalyzeGraphOptions = {
       diagnostics.push({
         level: "warn",
         code: "fan-in",
-        message: `${nodeId} has ${count} incoming edges; consider grouped sources or bundled edges.`,
+        message: `${nodeId} has ${count} inputs; use groups or bundles.`,
         nodeId,
         count,
       });
@@ -263,6 +333,48 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
     `<g class="${prefix}-nodes">${nodes}</g>`,
     "</svg>",
   ].join("");
+}
+
+function completeLayout(
+  input: GraphInput,
+  nodes: PositionedNode[],
+  layers: string[],
+  width: number,
+  height: number,
+  fanInWarningAt?: number,
+): GraphLayout {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const edges: PositionedEdge[] = [];
+  const droppedEdges: GraphEdge[] = [];
+
+  for (const edge of input.edges) {
+    const fromNode = byId.get(edge.from);
+    const toNode = byId.get(edge.to);
+
+    if (!fromNode || !toNode) {
+      droppedEdges.push(edge);
+    } else {
+      edges.push({ ...edge, fromNode, toNode });
+    }
+  }
+
+  return {
+    width,
+    height,
+    nodes,
+    edges,
+    layers,
+    droppedEdges,
+    diagnostics: analyzeGraph(input, { layers, fanInWarningAt }),
+  };
+}
+
+function distribute(index: number, count: number, min: number, max: number): number {
+  if (count <= 1) {
+    return Math.round((min + max) / 2);
+  }
+
+  return Math.round(min + (index * (max - min)) / (count - 1));
 }
 
 function unique(values: string[]): string[] {
