@@ -112,7 +112,7 @@ test("layoutGraph supports hub-spoke mode", () => {
   );
 
   assert.equal(layout.nodes.find((node) => node.id === "hub")?.x, 300);
-  assert.equal(layout.nodes.find((node) => node.id === "hub")?.y, 150);
+  assert.equal(layout.nodes.find((node) => node.id === "hub")?.y, 180);
   assert.equal(layout.edges.length, 2);
 });
 
@@ -142,4 +142,38 @@ test("layoutGraph supports fan-in mode", () => {
   assert.ok(a && runtime && out);
   assert.ok(a.x < runtime.x);
   assert.ok(runtime.x < out.x);
+});
+
+test("layout expands instead of overlapping crowded layers", () => {
+  const layout = layoutGraph(
+    {
+      nodes: Array.from({ length: 6 }, (_, index) => ({
+        id: `source-${index}`,
+        title: `Source ${index}`,
+        layer: "source",
+      })).concat([{ id: "runtime", title: "Runtime", layer: "runtime" }]),
+      edges: Array.from({ length: 6 }, (_, index) => ({ from: `source-${index}`, to: "runtime" })),
+    },
+    { mode: "pipeline", width: 360, height: 180 },
+  );
+
+  const sources = layout.nodes.filter((node) => node.layer === "source").sort((left, right) => left.y - right.y);
+
+  for (let index = 1; index < sources.length; index += 1) {
+    assert.ok(sources[index]!.y - sources[index - 1]!.y >= 76);
+  }
+
+  assert.ok(layout.height > 180);
+});
+
+test("layout avoids node overlap in crowded layers", () => {
+  const layout = layoutGraph(
+    {
+      nodes: Array.from({ length: 8 }, (_, index) => ({ id: `source-${index}`, title: `Source ${index}`, layer: "source" })),
+      edges: [],
+    },
+    { width: 320, height: 180 },
+  );
+
+  assert.equal(layout.diagnostics.some((item) => item.code === "node-overlap"), false);
 });

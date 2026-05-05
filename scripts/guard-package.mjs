@@ -25,7 +25,7 @@ for (const blocked of blockedImports) {
   }
 }
 
-const maxBytes = 12_000;
+const maxBytes = 15_500;
 if (dist.size > maxBytes) {
   throw new Error(`dist/src/index.js is ${dist.size} bytes; budget is ${maxBytes} bytes`);
 }

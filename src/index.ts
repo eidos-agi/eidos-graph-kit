@@ -31,7 +31,9 @@ export type GraphDiagnosticCode =
   | "cycle"
   | "back-edge"
   | "long-edge"
-  | "fan-in";
+  | "fan-in"
+  | "node-overlap"
+  | "edge-overlap";
 
 export type GraphDiagnostic = {
   level: GraphDiagnosticLevel;
@@ -74,6 +76,10 @@ export type LayeredLayoutOptions = {
   height?: number;
   marginX?: number;
   marginY?: number;
+  nodeWidth?: number;
+  nodeHeight?: number;
+  gapX?: number;
+  gapY?: number;
   layerOrder?: string[];
   fanInWarningAt?: number;
 };
@@ -96,11 +102,16 @@ export function layoutGraph(input: GraphInput, options: GraphLayoutOptions = {})
 }
 
 export function layeredLayout(input: GraphInput, options: LayeredLayoutOptions = {}): GraphLayout {
-  const width = options.width ?? 1000;
-  const height = options.height ?? 360;
+  const nodeWidth = options.nodeWidth ?? 132;
+  const nodeHeight = options.nodeHeight ?? 76;
+  const gapX = options.gapX ?? 48;
+  const gapY = options.gapY ?? 32;
   const marginX = options.marginX ?? 70;
   const marginY = options.marginY ?? 58;
   const layers = options.layerOrder ?? unique(input.nodes.map((node) => node.layer));
+  const maxLayerNodes = Math.max(1, ...layers.map((layer) => input.nodes.filter((node) => node.layer === layer).length));
+  const width = Math.max(options.width ?? 1000, marginX * 2 + Math.max(0, layers.length - 1) * (nodeWidth + gapX));
+  const height = Math.max(options.height ?? 360, marginY * 2 + Math.max(0, maxLayerNodes - 1) * (nodeHeight + gapY));
   const availableX = Math.max(1, width - marginX * 2);
   const availableY = Math.max(1, height - marginY * 2);
 
@@ -118,12 +129,14 @@ export function layeredLayout(input: GraphInput, options: LayeredLayoutOptions =
     };
   });
 
-  return completeLayout(input, nodes, layers, width, height, options.fanInWarningAt);
+  return completeLayout(input, nodes, layers, width, height, options);
 }
 
 function hubSpokeLayout(input: GraphInput, options: GraphLayoutOptions = {}): GraphLayout {
-  const width = options.width ?? 900;
-  const height = options.height ?? 420;
+  const nodeWidth = options.nodeWidth ?? 132;
+  const nodeHeight = options.nodeHeight ?? 76;
+  const width = Math.max(options.width ?? 900, 520);
+  const height = Math.max(options.height ?? 420, 360);
   const marginX = options.marginX ?? 96;
   const marginY = options.marginY ?? 70;
   const hub =
@@ -132,14 +145,14 @@ function hubSpokeLayout(input: GraphInput, options: GraphLayoutOptions = {}): Gr
     input.nodes[0];
 
   if (!hub) {
-    return completeLayout(input, [], [], width, height);
+    return completeLayout(input, [], [], width, height, options);
   }
 
   const spokes = stableSortByWeight(input.nodes.filter((node) => node.id !== hub.id));
   const centerX = Math.round(width / 2);
   const centerY = Math.round(height / 2);
-  const radiusX = Math.max(120, width / 2 - marginX);
-  const radiusY = Math.max(90, height / 2 - marginY);
+  const radiusX = Math.max(120, width / 2 - marginX - nodeWidth / 2);
+  const radiusY = Math.max(90, height / 2 - marginY - nodeHeight / 2);
   const start = spokes.length <= 3 ? -110 : -150;
   const spread = spokes.length <= 1 ? 0 : Math.min(300, 44 * (spokes.length - 1));
 
@@ -155,29 +168,36 @@ function hubSpokeLayout(input: GraphInput, options: GraphLayoutOptions = {}): Gr
     }),
   ];
 
-  return completeLayout(input, nodes, unique(input.nodes.map((node) => node.layer)), width, height);
+  return completeLayout(input, nodes, unique(input.nodes.map((node) => node.layer)), width, height, options);
 }
 
 function fanInLayout(input: GraphInput, options: GraphLayoutOptions = {}): GraphLayout {
-  const width = options.width ?? 900;
-  const height = options.height ?? 520;
+  const nodeHeight = options.nodeHeight ?? 76;
+  const gapY = options.gapY ?? 32;
   const marginX = options.marginX ?? 88;
   const marginY = options.marginY ?? 56;
+  const fallbackWidth = Math.max(options.width ?? 900, 760);
+  const fallbackHeight = Math.max(options.height ?? 520, marginY * 2 + nodeHeight);
   const sink =
     input.nodes
       .map((node) => ({ node, count: input.edges.filter((edge) => edge.to === node.id).length }))
       .sort((left, right) => right.count - left.count)[0]?.node ?? input.nodes[0];
 
   if (!sink) {
-    return completeLayout(input, [], [], width, height);
+    return completeLayout(input, [], [], fallbackWidth, fallbackHeight, options);
   }
 
   const sourceIds = new Set(input.edges.filter((edge) => edge.to === sink.id).map((edge) => edge.from));
   const sinkSources = stableSortByWeight(input.nodes.filter((node) => sourceIds.has(node.id)));
   const rest = stableSortByWeight(input.nodes.filter((node) => node.id !== sink.id && !sourceIds.has(node.id)));
+  const sourceSplit = Math.ceil(sinkSources.length / 2);
+  const height = Math.max(
+    fallbackHeight,
+    marginY * 2 + Math.max(Math.max(sourceSplit, sinkSources.length - sourceSplit), rest.length, 1) * (nodeHeight + gapY),
+  );
+  const width = fallbackWidth;
   const sinkX = Math.round(width * 0.58);
   const nodes: PositionedNode[] = [];
-  const sourceSplit = Math.ceil(sinkSources.length / 2);
 
   for (const [index, node] of sinkSources.entries()) {
     const column = index < sourceSplit ? 0 : 1;
@@ -195,7 +215,7 @@ function fanInLayout(input: GraphInput, options: GraphLayoutOptions = {}): Graph
     nodes.push({ ...node, x: width - marginX, y: distribute(index, rest.length, marginY, height - marginY) });
   }
 
-  return completeLayout(input, nodes, unique(input.nodes.map((node) => node.layer)), width, height);
+  return completeLayout(input, nodes, unique(input.nodes.map((node) => node.layer)), width, height, options);
 }
 
 export type AnalyzeGraphOptions = {
@@ -341,7 +361,7 @@ function completeLayout(
   layers: string[],
   width: number,
   height: number,
-  fanInWarningAt?: number,
+  options: LayeredLayoutOptions = {},
 ): GraphLayout {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const edges: PositionedEdge[] = [];
@@ -365,7 +385,59 @@ function completeLayout(
     edges,
     layers,
     droppedEdges,
-    diagnostics: analyzeGraph(input, { layers, fanInWarningAt }),
+    diagnostics: [...analyzeGraph(input, { layers, fanInWarningAt: options.fanInWarningAt }), ...geometryDiagnostics(nodes, edges, options)],
+  };
+}
+
+function geometryDiagnostics(nodes: PositionedNode[], edges: PositionedEdge[], options: LayeredLayoutOptions): GraphDiagnostic[] {
+  const diagnostics: GraphDiagnostic[] = [];
+  const nodeWidth = options.nodeWidth ?? 132;
+  const nodeHeight = options.nodeHeight ?? 76;
+
+  for (let left = 0; left < nodes.length; left += 1) {
+    for (let right = left + 1; right < nodes.length; right += 1) {
+      if (Math.abs(nodes[left]!.x - nodes[right]!.x) < nodeWidth && Math.abs(nodes[left]!.y - nodes[right]!.y) < nodeHeight) {
+        diagnostics.push({ level: "warn", code: "node-overlap", message: `${nodes[left]!.id} touches ${nodes[right]!.id}.` });
+      }
+    }
+  }
+
+  for (let left = 0; left < edges.length; left += 1) {
+    for (let right = left + 1; right < edges.length; right += 1) {
+      if (edges[left]!.from === edges[right]!.from || edges[left]!.to === edges[right]!.to) {
+        continue;
+      }
+
+      if (closeSamples(edges[left]!, edges[right]!) >= 2) {
+        diagnostics.push({ level: "warn", code: "edge-overlap", message: `${edges[left]!.from}->${edges[left]!.to} overlaps ${edges[right]!.from}->${edges[right]!.to}.` });
+      }
+    }
+  }
+
+  return diagnostics;
+}
+
+function closeSamples(left: PositionedEdge, right: PositionedEdge): number {
+  let close = 0;
+
+  for (const step of [0.25, 0.5, 0.75]) {
+    const a = sampleEdge(left, step);
+    const b = sampleEdge(right, step);
+    if (Math.hypot(a.x - b.x, a.y - b.y) < 18) {
+      close += 1;
+    }
+  }
+
+  return close;
+}
+
+function sampleEdge(edge: PositionedEdge, step: number): { x: number; y: number } {
+  const mid = (edge.fromNode.x + edge.toNode.x) / 2;
+  const left = (1 - step) ** 3;
+  const right = step ** 3;
+  return {
+    x: left * edge.fromNode.x + 3 * (1 - step) ** 2 * step * mid + 3 * (1 - step) * step ** 2 * mid + right * edge.toNode.x,
+    y: left * edge.fromNode.y + 3 * (1 - step) ** 2 * step * edge.fromNode.y + 3 * (1 - step) * step ** 2 * edge.toNode.y + right * edge.toNode.y,
   };
 }
 
