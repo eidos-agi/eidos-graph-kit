@@ -308,6 +308,7 @@ export type SvgRenderOptions = {
   nodeHeight?: number;
   classPrefix?: string;
   showLabels?: boolean;
+  routeEdges?: boolean;
 };
 
 export function edgePath(edge: PositionedEdge): string {
@@ -320,9 +321,10 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
   const nodeHeight = options.nodeHeight ?? 76;
   const prefix = options.classPrefix ?? "egk";
   const showLabels = options.showLabels ?? false;
+  const routeEdges = options.routeEdges ?? true;
 
   const edges = layout.edges
-    .map((edge) => `<path class="${prefix}-edge" d="${escapeAttr(edgePath(edge))}" />`)
+    .map((edge) => `<path class="${prefix}-edge" d="${escapeAttr(routeEdges ? routedEdgePath(edge, layout.nodes, layout.height, nodeWidth, nodeHeight) : edgePath(edge))}" />`)
     .join("");
   const nodes = layout.nodes
     .map((node) => {
@@ -353,6 +355,43 @@ export function renderSvg(layout: GraphLayout, options: SvgRenderOptions = {}): 
     `<g class="${prefix}-nodes">${nodes}</g>`,
     "</svg>",
   ].join("");
+}
+
+function routedEdgePath(edge: PositionedEdge, nodes: PositionedNode[], height: number, nodeWidth: number, nodeHeight: number): string {
+  const blockers = nodes.filter((node) => node.id !== edge.from && node.id !== edge.to);
+
+  if (!curveHitsNode(edge, blockers, nodeWidth, nodeHeight)) {
+    return edgePath(edge);
+  }
+
+  const from = { x: edge.fromNode.x, y: edge.fromNode.y + nodeHeight / 2 };
+  const to = { x: edge.toNode.x, y: edge.toNode.y + nodeHeight / 2 };
+  const bottom = Math.max(...blockers.map((node) => node.y + nodeHeight / 2), from.y, to.y);
+  const railY = Math.min(height - 14, bottom + 26);
+  const bend = 12;
+  const direction = to.x >= from.x ? 1 : -1;
+
+  return [
+    `M ${Math.round(from.x)} ${Math.round(from.y)}`,
+    `L ${Math.round(from.x)} ${Math.round(railY - bend)}`,
+    `Q ${Math.round(from.x)} ${Math.round(railY)} ${Math.round(from.x + direction * bend)} ${Math.round(railY)}`,
+    `L ${Math.round(to.x - direction * bend)} ${Math.round(railY)}`,
+    `Q ${Math.round(to.x)} ${Math.round(railY)} ${Math.round(to.x)} ${Math.round(railY - bend)}`,
+    `L ${Math.round(to.x)} ${Math.round(to.y)}`,
+  ].join(" ");
+}
+
+function curveHitsNode(edge: PositionedEdge, nodes: PositionedNode[], nodeWidth: number, nodeHeight: number): boolean {
+  for (const node of nodes) {
+    for (const step of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]) {
+      const point = sampleEdge(edge, step);
+      if (Math.abs(point.x - node.x) < nodeWidth / 2 + 8 && Math.abs(point.y - node.y) < nodeHeight / 2 + 8) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 function completeLayout(

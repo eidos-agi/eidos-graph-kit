@@ -47,6 +47,38 @@ test("renderSvg returns static SVG", () => {
   assert.match(svg, /A/);
 });
 
+test("renderSvg routes edges around blocking nodes", () => {
+  const svg = renderSvg({
+    width: 500,
+    height: 260,
+    layers: ["one", "two", "three"],
+    droppedEdges: [],
+    diagnostics: [],
+    nodes: [
+      { id: "a", title: "A", layer: "one", x: 80, y: 100 },
+      { id: "blocker", title: "Blocker", layer: "two", x: 250, y: 100 },
+      { id: "b", title: "B", layer: "three", x: 420, y: 100 },
+    ],
+    edges: [
+      {
+        from: "a",
+        to: "b",
+        fromNode: { id: "a", title: "A", layer: "one", x: 80, y: 100 },
+        toNode: { id: "b", title: "B", layer: "three", x: 420, y: 100 },
+      },
+    ],
+  });
+
+  assert.match(svg, / Q /);
+});
+
+test("renderSvg can keep direct curves", () => {
+  const layout = layeredLayout(graph);
+  const svg = renderSvg(layout, { routeEdges: false });
+
+  assert.match(svg, / C /);
+});
+
 test("layout is deterministic for the same input", () => {
   const left = layeredLayout(graph);
   const right = layeredLayout(graph);
